@@ -2,7 +2,7 @@
 
 All notable changes to **Pushback Creator App** are listed here. Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Android `versionCode` is noted in parentheses.
 
-## [2.0.0] — unreleased (branch `2.0-devl`)
+## [2.0.0] — 2026-11-29
 
 Android versionCode **200**.
 

@@ -8,7 +8,7 @@ The same project can be exported as:
 - **ZIP (FS4)** — scenery zip to unpack into `addons\scenery`
 - **KML** — Google Earth check of all helipad and pushback positions
 
-Current version: **2.0.0** (development, branch `2.0-devl`). Android package id `com.chrispriv.fsgpushbackcreator`. Public GitHub release is still **1.3.0**.
+Current version: **2.0.0**. Android package id `com.chrispriv.fsgpushbackcreator`.
 
 | Document | Contents |
 | --- | --- |
@@ -30,7 +30,7 @@ You enter positions as **decimal** only (`lat, lon` or `lat lon`). **Export KML*
 
 Windows (portable) and Android (APK) builds are on **[Releases](https://github.com/chrispriv/FSG_PushbackCreatorApp/releases)**.
 
-- **Android:** sideload `PushbackCreatorApp-1.3.0.apk` (arm, arm64, and x64 in one package). Allow install from the file manager. Google Play Protect may scan a **new** APK once; that scan is per file, not a Play Store listing.
+- **Android:** sideload `PushbackCreatorApp-2.0.0.apk` (arm, arm64, and x64 in one package). Allow install from the file manager. Google Play Protect may scan a **new** APK once; that scan is per file, not a Play Store listing.
 - **Windows:** download the portable zip, unpack it, run `FSG_PushbackCreatorApp.exe`. 64-bit Windows 10 (1809 or later) / Windows 11. No installer and no extra .NET install. Not the Microsoft Store.
 - **iOS / Mac:** not in the GitHub release packages yet. Build Mac Catalyst first (run on the Mac via Pair to Mac), then an iOS IPA later. Same bundle id as Android (`com.chrispriv.fsgpushbackcreator`) so a free Apple Personal Team only uses **one** App ID for Mac and iPad.
 
