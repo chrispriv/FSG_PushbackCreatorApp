@@ -2,6 +2,15 @@
 
 All notable changes to **Pushback Creator App** are listed here. Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Android `versionCode` is noted in parentheses.
 
+## [2.0.1] — 2026-11-30
+
+Android versionCode **201**.
+
+### Fixed
+
+- Switching the object list no longer clears a parking slot's coordinates (Android hid the inspector Entry and treated empty text as "not placed").
+- Android APK stores native `.so` files uncompressed so 16 KB-page devices (including some Honor/MagicOS builds) can install the package.
+
 ## [2.0.0] — 2026-11-29
 
 Android versionCode **200**.

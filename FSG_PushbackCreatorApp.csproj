@@ -21,15 +21,17 @@
 		<ApplicationId>com.chrispriv.fsgpushbackcreator</ApplicationId>
 
 		<!-- Versions (PackageVersion must be the same for every TFM or restore fails with NU1105.) -->
-		<Version>2.0.0</Version>
-		<PackageVersion>2.0.0</PackageVersion>
-		<ApplicationDisplayVersion>2.0.0</ApplicationDisplayVersion>
-		<ApplicationVersion>200</ApplicationVersion>
+		<Version>2.0.1</Version>
+		<PackageVersion>2.0.1</PackageVersion>
+		<ApplicationDisplayVersion>2.0.1</ApplicationDisplayVersion>
+		<ApplicationVersion>201</ApplicationVersion>
 
 		<!-- Sideload APK (Release): ARM32/ARM64/x64, complete package. Debug leaves the RID to Visual Studio so the emulator gets a small x64 build. -->
 		<RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' AND '$(Configuration)' == 'Release'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
 		<EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' AND '$(Configuration)' == 'Release'">true</EmbedAssembliesIntoApk>
 		<AndroidPackageFormat Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">apk</AndroidPackageFormat>
+		<!-- Honor/MagicOS and Android 15 16 KB page devices reject APKs whose .so files are zip-compressed. -->
+		<AndroidStoreUncompressedFileExtensions Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">.so</AndroidStoreUncompressedFileExtensions>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>

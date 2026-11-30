@@ -243,6 +243,10 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		ObjectList.SelectedItem = rows.FirstOrDefault(r => r.Id == _selectedId) ?? rows[0];
 		_selectedId = ObjectList.SelectedItem is MapObjectRow selected ? selected.Id : MapSceneBuilder.HelipadId;
 		_suppressObjectSelection = false;
+		if (MapSceneBuilder.TryParseParkingId(_selectedId, out var selectedParkingId))
+			_selectedParkingId = selectedParkingId;
+		else
+			_selectedParkingId = null;
 		BindSelectedParkingFields();
 	}
 
@@ -576,6 +580,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 	void OnParkingFieldsChanged(object? sender, EventArgs e)
 	{
+		if (!ParkingInspector.IsVisible)
+			return;
 		ApplyLooseParking();
 		RefreshObjectList();
 		_ = PushSceneAsync(fit: false);
@@ -637,12 +643,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		var name = (ParkingNameEntry.Text ?? string.Empty).Trim();
 		if (!string.IsNullOrWhiteSpace(name))
 			slot.Name = name;
-		if (string.IsNullOrWhiteSpace(ParkingPositionEntry.Text))
-		{
-			slot.Latitude = null;
-			slot.Longitude = null;
-		}
-		else if (GeoCoordinateParser.TryParse(ParkingPositionEntry.Text, out var lat, out var lon))
+		if (GeoCoordinateParser.TryParse(ParkingPositionEntry.Text, out var lat, out var lon))
 		{
 			slot.Latitude = lat;
 			slot.Longitude = lon;
@@ -1005,9 +1006,10 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_airport.ParkingSlots.Add(slot);
 		_highlightOnMap = true;
 		_selectedId = MapSceneBuilder.ParkingId(slot.Id);
+		_selectedParkingId = slot.Id;
 		_airport.NotifyListSummary();
-		RefreshObjectList();
 		ShowInspector();
+		RefreshObjectList();
 		_ = PushSceneAsync(fit: false);
 	}
 
