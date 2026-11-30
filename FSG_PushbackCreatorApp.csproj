@@ -21,17 +21,18 @@
 		<ApplicationId>com.chrispriv.fsgpushbackcreator</ApplicationId>
 
 		<!-- Versions (PackageVersion must be the same for every TFM or restore fails with NU1105.) -->
-		<Version>2.0.1</Version>
-		<PackageVersion>2.0.1</PackageVersion>
-		<ApplicationDisplayVersion>2.0.1</ApplicationDisplayVersion>
-		<ApplicationVersion>201</ApplicationVersion>
+		<Version>2.0.2</Version>
+		<PackageVersion>2.0.2</PackageVersion>
+		<ApplicationDisplayVersion>2.0.2</ApplicationDisplayVersion>
+		<ApplicationVersion>202</ApplicationVersion>
 
-		<!-- Sideload APK (Release): ARM32/ARM64/x64, complete package. Debug leaves the RID to Visual Studio so the emulator gets a small x64 build. -->
-		<RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' AND '$(Configuration)' == 'Release'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+		<!-- Sideload APK (Release): ARM64 + x64. Do not include android-arm: Android 16 / 16 KB-page devices (Honor MagicOS 10) refuse a fat APK that also contains 32-bit libs. Debug leaves the RID to Visual Studio so the emulator gets a small x64 build. -->
+		<RuntimeIdentifiers Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' AND '$(Configuration)' == 'Release'">android-arm64;android-x64</RuntimeIdentifiers>
 		<EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' AND '$(Configuration)' == 'Release'">true</EmbedAssembliesIntoApk>
 		<AndroidPackageFormat Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">apk</AndroidPackageFormat>
-		<!-- Honor/MagicOS and Android 15 16 KB page devices reject APKs whose .so files are zip-compressed. -->
+		<!-- Keep native .so uncompressed and 16 KB zip-aligned so Android 15+ can mmap them. -->
 		<AndroidStoreUncompressedFileExtensions Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">.so</AndroidStoreUncompressedFileExtensions>
+		<AndroidZipAlignment Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">16</AndroidZipAlignment>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>

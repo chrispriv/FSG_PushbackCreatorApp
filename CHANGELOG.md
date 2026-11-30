@@ -2,6 +2,14 @@
 
 All notable changes to **Pushback Creator App** are listed here. Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Android `versionCode` is noted in parentheses.
 
+## [2.0.2] — 2026-11-30
+
+Android versionCode **202**.
+
+### Fixed
+
+- Android APK is **arm64-v8a + x86_64** only. A 32-bit `armeabi-v7a` slice in 2.0.1 made Honor MagicOS 10 / Android 16 report "You can't install the app on your device".
+
 ## [2.0.1] — 2026-11-30
 
 Android versionCode **201**.
