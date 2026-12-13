@@ -8,6 +8,7 @@ public partial class AppShell : Shell
 		Routing.RegisterRoute("airports", typeof(Pages.AirportListPage));
 		Routing.RegisterRoute("airport", typeof(Pages.AirportEditPage));
 		Routing.RegisterRoute("parking", typeof(Pages.ParkingEditPage));
+		Routing.RegisterRoute("xref", typeof(Pages.XrefPickerPage));
 		Navigating += OnNavigating;
 #if WINDOWS || MACCATALYST
 		Navigated += (_, _) =>

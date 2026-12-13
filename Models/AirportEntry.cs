@@ -221,12 +221,15 @@ public sealed class AirportEntry : ObservableEntity
 
 	public double HelipadTocHeight => DummyHelipadHeightAgl + HelipadHeightOffset;
 
-	public bool WritesToc => WritesTowerDummy || HasWindsock || HasDummyHelipad;
+	public bool WritesToc =>
+		WritesTowerDummy || HasWindsock || HasDummyHelipad || XrefObjects.Any(o => o.HasPosition);
 
 	/// <summary>Airport-folder .toc is unused: XREF objects go to a POI. Kept so Open still reads a legacy airport .toc.</summary>
 	public bool WritesAirportToc => false;
 
 	public ObservableCollection<ParkingSlot> ParkingSlots { get; } = [];
+
+	public ObservableCollection<XrefObject> XrefObjects { get; } = [];
 
 	public string KindLabel => Kind == AirportKind.Heliport ? "Heliport" : "Pushback airport";
 
@@ -248,6 +251,8 @@ public sealed class AirportEntry : ObservableEntity
 				line += OffsetNote("Windsock", WindsockHeightOffset);
 			if (HasDummyHelipad)
 				line += OffsetNote("Helipad", HelipadHeightOffset);
+			if (XrefObjects.Count > 0)
+				line += $"  ·  {XrefObjects.Count} object(s)";
 
 			return line;
 		}

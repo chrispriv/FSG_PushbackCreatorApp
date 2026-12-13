@@ -3,7 +3,8 @@
         helipad: "#4da3ff",
         tower: "#ef4444",
         windsock: "#eab308",
-        parking: "#22c55e"
+        parking: "#22c55e",
+        xref: "#f97316"
     };
 
     const maxMapZoom = 21;
@@ -123,8 +124,38 @@
     function headingLength(item) {
         if (item.kind === "helipad" && item.radiusM > 0)
             return Math.max(item.radiusM * 1.55, 28);
+        if (item.kind === "xref") {
+            const span = Math.max(item.lengthM || 0, item.widthM || 0, 6);
+            return Math.max(span * 0.65, 18);
+        }
         const lengthM = item.lengthM > 0 ? item.lengthM : 12;
         return Math.max(lengthM * 0.85, 28);
+    }
+
+    // Local +X follows heading (map 0 = north). Local +Y is heading - 90.
+    // At XREF direction 0 the +X axis points east, which is map heading 90.
+    function itemShapeLatLngs(item, lat, lon, heading) {
+        if (item.kind === "xref") {
+            const sizeX = item.lengthM > 0 ? item.lengthM : 6;
+            const sizeY = item.widthM > 0 ? item.widthM : 6;
+            const cx = item.offsetX || 0;
+            const cy = item.offsetY || 0;
+            const hx = sizeX / 2;
+            const hy = sizeY / 2;
+            const local = [
+                [cx - hx, cy - hy],
+                [cx + hx, cy - hy],
+                [cx + hx, cy + hy],
+                [cx - hx, cy + hy]
+            ];
+            return local.map(function (corner) {
+                const step = dest(lat, lon, heading, corner[0]);
+                return dest(step[0], step[1], heading - 90, corner[1]);
+            });
+        }
+        const lengthM = item.lengthM > 0 ? item.lengthM : 12;
+        const widthM = item.widthM > 0 ? item.widthM : 8;
+        return rectangleLatLngs(lat, lon, heading, lengthM, widthM);
     }
 
     function kindColor(kind) {
@@ -132,7 +163,7 @@
     }
 
     function canRotate(item) {
-        return item.kind === "helipad" || item.kind === "parking" || item.kind === "windsock";
+        return item.kind === "helipad" || item.kind === "parking" || item.kind === "windsock" || item.kind === "xref";
     }
 
     function findItem(id) {
@@ -181,12 +212,17 @@
         ev.stopPropagation();
         freezeMapPan();
         selectedId = item.id;
+        const startLl = mapPoint(ev);
         drag = {
             mode: hit.getAttribute("data-pca-role") === "rotate" ? "rotate" : "move",
             item: item,
             moved: false,
             startClientX: ev.clientX,
-            startClientY: ev.clientY
+            startClientY: ev.clientY,
+            originLat: item.lat,
+            originLon: item.lon,
+            grabLat: startLl ? startLl.lat : null,
+            grabLon: startLl ? startLl.lng : null
         };
         drawPreview();
     }, true);
@@ -226,9 +262,7 @@
                         fillOpacity: selected ? 0.28 : 0.16
                     });
                 } else {
-                    const lengthM = item.lengthM > 0 ? item.lengthM : 12;
-                    const widthM = item.widthM > 0 ? item.widthM : 8;
-                    shape = L.polygon(rectangleLatLngs(lat, lon, heading, lengthM, widthM), {
+                    shape = L.polygon(itemShapeLatLngs(item, lat, lon, heading), {
                         color: selected ? "#ffffff" : color,
                         weight: selected ? 3 : 2,
                         fillColor: color,
@@ -358,9 +392,7 @@
                 fillOpacity: 0.28
             }));
         } else {
-            const lengthM = item.lengthM > 0 ? item.lengthM : 12;
-            const widthM = item.widthM > 0 ? item.widthM : 8;
-            preview.addLayer(L.polygon(rectangleLatLngs(lat, lon, heading, lengthM, widthM), {
+            preview.addLayer(L.polygon(itemShapeLatLngs(item, lat, lon, heading), {
                 color: "#ffffff",
                 weight: 3,
                 fillColor: color,
@@ -386,6 +418,20 @@
         return null;
     }
 
+    function moveDrag(ll) {
+        if (drag.mode === "move") {
+            if (drag.item.kind === "xref" && drag.originLat != null && drag.grabLat != null) {
+                drag.item.lat = drag.originLat + (ll.lat - drag.grabLat);
+                drag.item.lon = drag.originLon + (ll.lng - drag.grabLon);
+            } else {
+                drag.item.lat = ll.lat;
+                drag.item.lon = ll.lng;
+            }
+        } else {
+            drag.item.heading = bearing(drag.item.lat, drag.item.lon, ll.lat, ll.lng);
+        }
+    }
+
     function onPointerMove(e) {
         if (!drag)
             return;
@@ -400,12 +446,7 @@
         } else {
             drag.moved = true;
         }
-        if (drag.mode === "move") {
-            drag.item.lat = ll.lat;
-            drag.item.lon = ll.lng;
-        } else {
-            drag.item.heading = bearing(drag.item.lat, drag.item.lon, ll.lat, ll.lng);
-        }
+        moveDrag(ll);
         drawPreview();
     }
 
@@ -442,12 +483,7 @@
             drag.moved = true;
         if (!drag.moved)
             return;
-        if (drag.mode === "move") {
-            drag.item.lat = ll.lat;
-            drag.item.lon = ll.lng;
-        } else {
-            drag.item.heading = bearing(drag.item.lat, drag.item.lon, ll.lat, ll.lng);
-        }
+        moveDrag(ll);
         drawPreview();
     }
 

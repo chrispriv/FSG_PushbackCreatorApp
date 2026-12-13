@@ -116,6 +116,31 @@
                                 Clicked="OnSortParking" />
                     </Grid>
                     <Label x:Name="ParkingHintLabel" FontSize="12" TextColor="{StaticResource TextDim}" />
+                    <Grid x:Name="ObjectToolbar" ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="False">
+                        <Button x:Name="NewObjectButton"
+                                Text="New object"
+                                Clicked="OnNewObject" />
+                        <Entry x:Name="ObjectFilterEntry"
+                               Grid.Column="1"
+                               Placeholder="Filter placed"
+                               Keyboard="Text"
+                               TextChanged="OnObjectFilterChanged" />
+                    </Grid>
+                    <Grid x:Name="ObjectFilterBar" ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="False">
+                        <Button x:Name="FilterAllButton"
+                                Text="All"
+                                Clicked="OnFilterAll" />
+                        <Button x:Name="FilterAirportButton"
+                                Grid.Column="1"
+                                Text="Airport"
+                                Style="{StaticResource QuietButton}"
+                                Clicked="OnFilterAirport" />
+                        <Button x:Name="FilterObjectsButton"
+                                Grid.Column="2"
+                                Text="Objects"
+                                Style="{StaticResource QuietButton}"
+                                Clicked="OnFilterObjects" />
+                    </Grid>
                     <CollectionView x:Name="ObjectList"
                                     SelectionMode="Single"
                                     HeightRequest="150"
@@ -221,6 +246,56 @@
                         <Button Text="Delete parking slot"
                                 Style="{StaticResource QuietButton}"
                                 Clicked="OnDeleteSelectedParking" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout x:Name="XrefInspector" Spacing="0" IsVisible="False">
+                        <Grid ColumnDefinitions="72,*" ColumnSpacing="8">
+                            <Border Stroke="#333333"
+                                    BackgroundColor="{StaticResource ChromeBackground}"
+                                    HeightRequest="72"
+                                    Padding="4">
+                                <Grid>
+                                    <Image x:Name="XrefThumb" Aspect="AspectFit" />
+                                    <Label x:Name="XrefInitial"
+                                           FontSize="18"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center"
+                                           TextColor="{StaticResource TextDim}" />
+                                </Grid>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="0">
+                                <Label x:Name="XrefNameLabel" Style="{StaticResource SubHeadline}" LineBreakMode="TailTruncation" />
+                                <Label x:Name="XrefLibraryLabel" FontSize="12" TextColor="{StaticResource TextDim}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <Button Text="Change object"
+                                Style="{StaticResource QuietButton}"
+                                Clicked="OnChangeObject" />
+                        <Label Text="Object position (tap map, drag, or paste decimal)"
+                               Style="{StaticResource FieldCaption}" />
+                        <Entry x:Name="XrefPositionEntry"
+                               Placeholder="40.4675, 50.0539"
+                               Keyboard="Text"
+                               Unfocused="OnXrefFieldsChanged" />
+                        <Label Text="Heading (deg), default 0 (north)"
+                               Style="{StaticResource FieldCaption}" />
+                        <Entry x:Name="XrefHeadingEntry"
+                               Keyboard="Numeric"
+                               Unfocused="OnXrefFieldsChanged" />
+                        <Label Text="Scale factor, default 1"
+                               Style="{StaticResource FieldCaption}" />
+                        <Entry x:Name="XrefScaleEntry"
+                               Keyboard="Numeric"
+                               Unfocused="OnXrefFieldsChanged" />
+                        <Label Text="Height offset m, default 0"
+                               Style="{StaticResource FieldCaption}" />
+                        <Entry x:Name="XrefHeightEntry"
+                               Placeholder="0"
+                               Keyboard="Numeric"
+                               Unfocused="OnXrefFieldsChanged" />
+                        <Button Text="Delete object"
+                                Style="{StaticResource QuietButton}"
+                                Clicked="OnDeleteSelectedXref" />
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </ScrollView>

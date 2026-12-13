@@ -2,6 +2,15 @@
 
 All notable changes to **Pushback Creator App** are listed here. Versions follow [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Android `versionCode` is noted in parentheses.
 
+## [3.0.0] — unreleased (branch `devl-3.0`)
+
+Android versionCode **300**.
+
+### Added
+
+- Place catalog **XREF objects** on the airport map (seven Aerofly libraries, 910 objects). **New object** opens a category and thumbnail picker. The footprint uses each object's horizontal size and center. One POI `.toc` per airport holds the placed objects together with the existing windsock, tower dummy, and helipad object.
+- List filters **All**, **Airport**, and **Objects**, plus a filter on the placed rows.
+
 ## [2.0.2] — 2026-11-30
 
 Android versionCode **202**.

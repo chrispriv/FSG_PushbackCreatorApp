@@ -483,6 +483,9 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# 512px XREF thumbnail drop folder (the app embeds 128px JPEG previews)
+/catalog/xref-thumbs/*.png
+
 # Sideload APK copies next to the project (do not commit)
 *.apk
 *.apk.idsig

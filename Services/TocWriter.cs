@@ -63,6 +63,21 @@ public static class TocWriter
 				airport.EffectiveWindsockScale.ToString("0.###", CultureInfo.InvariantCulture));
 		}
 
+		foreach (var xref in airport.XrefObjects)
+		{
+			if (!xref.HasPosition || string.IsNullOrWhiteSpace(xref.Name))
+				continue;
+			WriteXref(
+				sb,
+				index++,
+				xref.Name.Trim(),
+				xref.Longitude!.Value,
+				xref.Latitude!.Value,
+				xref.HeightOffset,
+				HeadingToXrefDirection(xref.Heading),
+				xref.EffectiveScale.ToString("0.###", CultureInfo.InvariantCulture));
+		}
+
 		Line(sb, "        >");
 		Line(sb, "    >");
 		Line(sb, ">");

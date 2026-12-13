@@ -55,7 +55,40 @@ public static class TocParser
 				airport.DummyHelipadEnabled = true;
 				airport.HelipadHeightOffset = height - AirportEntry.DummyHelipadHeightAgl;
 			}
+			else
+				AddCatalogXref(airport, xrefName, body, lon, lat, height);
 		}
+	}
+
+	static void AddCatalogXref(
+		AirportEntry airport,
+		string xrefName,
+		string body,
+		double longitude,
+		double latitude,
+		double height)
+	{
+		if (airport.XrefObjects.Any(o =>
+			    o.Name.Equals(xrefName, StringComparison.OrdinalIgnoreCase) &&
+			    o.Latitude is { } existingLat &&
+			    o.Longitude is { } existingLon &&
+			    GeoCoordinateParser.SamePosition(existingLat, existingLon, latitude, longitude)))
+			return;
+
+		var spec = XrefCatalog.Find(null, xrefName);
+		var placed = new XrefObject
+		{
+			Library = spec?.Library ?? string.Empty,
+			Name = xrefName,
+			Longitude = longitude,
+			Latitude = latitude,
+			HeightOffset = height
+		};
+		if (TryNumber(DirectionField.Match(body).Groups[1].Value, out var direction))
+			placed.Heading = TocWriter.XrefDirectionToHeading(direction);
+		if (TryNumber(ScaleField.Match(body).Groups[1].Value, out var scale) && scale > 0)
+			placed.Scale = scale;
+		airport.XrefObjects.Add(placed);
 	}
 
 	static bool IsTowerDummyXref(string name) =>

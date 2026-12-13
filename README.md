@@ -8,7 +8,7 @@ The same project can be exported as:
 - **ZIP (FS4)** — scenery zip to unpack into `addons\scenery`
 - **KML** — Google Earth check of all helipad and pushback positions
 
-Current version: **2.0.2**. Android package id `com.chrispriv.fsgpushbackcreator`.
+Current version: **3.0.0-dev** (branch `devl-3.0`). Public release is still **2.0.2**. Android package id `com.chrispriv.fsgpushbackcreator`.
 
 | Document | Contents |
 | --- | --- |

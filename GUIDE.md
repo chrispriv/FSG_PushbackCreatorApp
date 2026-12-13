@@ -45,6 +45,7 @@ This is the second screen.
 | Windsock | Not used. | Optional position. Empty = none. Exported in a **POI** (terrain autoheight). XREF **direction** (deg, 0 = east) and **scale factor** (default 1), then height offset m relative to 0. |
 | Helipad object | Not used. | Optional checkbox. Same lon/lat as the helipad. Height offset m is added to **−60.5 m**. Written in the same heliport **POI**. |
 | Parking slots | Add at least one pushback slot for a useful package. **Sort A–Z** orders by name. | Not used. |
+| XREF objects | **New object** after the helipad is set. Pick a catalog object, then tap the map. Heading 0 is north. Scale default 1. Height offset default 0. | Same. |
 
 **Save** keeps the airport in the project. **Cancel** (or the Shell back arrow) discards unsaved field changes; a new airport that was never saved is removed from the list.
 
@@ -53,9 +54,9 @@ This is the second screen.
 The airport screen is a **map workspace** (same split as TGI Model Transformer: inspector left / map right on a wide screen, inspector top / map bottom on a phone).
 
 1. If the airport has **no coordinates yet**, **Find location (OpenStreetMap)** is shown: search for the airport name or ICAO, pick a result to jump the map, then **tap the map** to place the **helipad** (airport location). After that the search panel hides.
-2. Other objects (tower, windsock, pushback slots, later XREF) are available only after the helipad is set.
+2. Other objects (tower, windsock, pushback slots, catalog XREF objects) are available only after the helipad is set. **New object** opens the library picker (category, name filter, thumbnail). **Change object** keeps position, heading, scale, and height. **All / Airport / Objects** filters the list.
 3. **Drag** the footprint or the round handle to move. Drag the **diamond** at the arrow tip to set **heading** (0 = north, clockwise) for helipad, parking, and windsock. Helipad heading and windsock **direction** are written back to the inspector. The **tower** is a point with a grab ring (no heading). Selecting an object in the **list** pans the map to it; selecting it **on the map** keeps the current view.
-4. Helipad overlay is a **circle** using the helipad radius (default 20 m). Pushback overlays are **rectangles** from parking size. The windsock is a placeholder square (no real XREF footprint yet) rotated from its **direction**; **scale factor** sizes that square. You can still paste **decimal** coordinates into the inspector fields.
+4. Helipad overlay is a **circle** using the helipad radius (default 20 m). Pushback overlays are **rectangles** from parking size. The windsock is a placeholder square rotated from its **direction**; **scale factor** sizes that square. A catalog XREF uses its real horizontal size and center, scaled, rotated from **heading** (0 = north). The round handle is the object origin written to the file. You can still paste **decimal** coordinates into the inspector fields.
 
 Imagery tiles are **Esri World Imagery** (XYZ, no app API key). Switch the layer control to **Streets** (OpenStreetMap) if you need labels. Zoom with **pinch** (two fingers) or the map **+ / −**. A tablet usually does not need extra zoom. On a small phone you can go up to level **21** (tiles stay sharp to 18, then enlarge). On **Windows**, the mouse wheel zooms. An internet connection is required for tiles and OSM search.
 

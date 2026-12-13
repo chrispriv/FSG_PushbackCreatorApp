@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:FSG_PushbackCreator.Models"
+             x:Class="FSG_PushbackCreator.Pages.XrefPickerPage"
+             Title="Choose object"
+             Shell.NavBarIsVisible="False"
+             Padding="16"
+             BackgroundColor="{StaticResource PageBackground}">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Button Text="←"
+                    Style="{StaticResource QuietButton}"
+                    WidthRequest="36"
+                    Padding="0"
+                    Clicked="OnCancel" />
+            <Label x:Name="TitleLabel"
+                   Grid.Column="1"
+                   Text="Choose object"
+                   Style="{StaticResource SubHeadline}"
+                   VerticalOptions="Center" />
+        </Grid>
+
+        <Entry x:Name="SearchEntry"
+               Grid.Row="1"
+               Placeholder="Filter object name"
+               Keyboard="Text"
+               TextChanged="OnSearchChanged" />
+
+        <ScrollView Grid.Row="2" Orientation="Horizontal" HeightRequest="44">
+            <HorizontalStackLayout x:Name="CategoryBar" Spacing="6" />
+        </ScrollView>
+
+        <CollectionView x:Name="ThumbGrid"
+                        Grid.Row="3"
+                        SelectionMode="Single"
+                        SelectionChanged="OnThumbSelected">
+            <CollectionView.ItemsLayout>
+                <GridItemsLayout Orientation="Vertical"
+                                 Span="3"
+                                 HorizontalItemSpacing="6"
+                                 VerticalItemSpacing="6" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:XrefPickRow">
+                    <VerticalStackLayout Padding="0" Spacing="2">
+                        <Border Stroke="{Binding Stroke}"
+                                StrokeThickness="1"
+                                BackgroundColor="{StaticResource ChromeBackground}"
+                                HeightRequest="96"
+                                Padding="4">
+                            <Grid>
+                                <Image Source="{Binding Thumb}" Aspect="AspectFit" />
+                                <Label Text="{Binding Initial}"
+                                       IsVisible="{Binding ShowInitial}"
+                                       FontSize="22"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center"
+                                       TextColor="{StaticResource TextDim}" />
+                            </Grid>
+                        </Border>
+                        <Label Text="{Binding Name}"
+                               FontSize="10"
+                               LineBreakMode="TailTruncation"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Button x:Name="UseButton"
+                Grid.Row="4"
+                Text="Use this object"
+                IsEnabled="False"
+                Clicked="OnUse" />
+    </Grid>
+</ContentPage>

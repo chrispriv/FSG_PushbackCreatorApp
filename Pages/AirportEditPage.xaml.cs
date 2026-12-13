@@ -19,6 +19,9 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	bool _ignoreListPan;
 	string _selectedId = MapSceneBuilder.HelipadId;
 	Guid? _selectedParkingId;
+	Guid? _selectedXrefId;
+	string _listFilter = "all";
+	string _placedFilter = string.Empty;
 
 	public string AirportId { get; set; } = string.Empty;
 
@@ -39,8 +42,14 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	protected override void OnAppearing()
 	{
 		base.OnAppearing();
-		BindAirport();
-		_ = PushSceneAsync(fit: true);
+		var same = _airport is not null &&
+		           Guid.TryParse(AirportId, out var id) &&
+		           _airport.Id == id;
+		if (!same)
+			BindAirport();
+		var picked = ApplyPendingXrefPick();
+		if (picked || !same)
+			_ = PushSceneAsync(fit: !same && !picked);
 	}
 
 	protected override bool OnBackButtonPressed()
@@ -128,6 +137,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_snapshot = AirportSnapshot.Capture(_airport);
 		_selectedId = MapSceneBuilder.HelipadId;
 		_selectedParkingId = null;
+		_selectedXrefId = null;
 		KindLabel.Text = _airport.Kind == AirportKind.Heliport
 			? "Heliport"
 			: "Pushback airport";
@@ -188,11 +198,15 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		ParkingToolbar.IsVisible = !isHeliport && located;
 		NewParkingButton.IsEnabled = !isHeliport && located;
 		SortParkingButton.IsEnabled = !isHeliport && located;
+		ObjectToolbar.IsVisible = located;
+		ObjectFilterBar.IsVisible = located;
+		NewObjectButton.IsEnabled = located;
+		PaintListFilters();
 		ParkingHintLabel.Text = !located
 			? "Place the helipad (airport location) first. Other objects stay unavailable until then."
 			: isHeliport
-				? "A 4-character heliport has a helipad only."
-				: "Add pushback slots, then drag them on the map. Drag the diamond on the arrow to set heading.";
+				? "New object places a catalog XREF. Drag the footprint. Drag the diamond to set heading (0 = north)."
+				: "Add pushback slots or objects, then drag them on the map. Drag the diamond on the arrow to set heading.";
 	}
 
 	void RefreshObjectList()
@@ -207,7 +221,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			new()
 			{
 				Id = MapSceneBuilder.HelipadId,
-				Title = TitleFor("Helipad", _airport.HelipadLatitude is not null)
+				Title = TitleFor("Helipad", _airport.HelipadLatitude is not null),
+				Group = "airport"
 			}
 		};
 		if (HasAirportLocation())
@@ -215,7 +230,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			rows.Add(new MapObjectRow
 			{
 				Id = MapSceneBuilder.TowerId,
-				Title = TitleFor("Tower", _airport.HasTowerPosition)
+				Title = TitleFor("Tower", _airport.HasTowerPosition),
+				Group = "airport"
 			});
 			if (_airport.Kind != AirportKind.Heliport)
 			{
@@ -224,7 +240,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 					rows.Add(new MapObjectRow
 					{
 						Id = MapSceneBuilder.ParkingId(slot.Id),
-						Title = TitleFor(slot.Name, slot.Latitude is not null)
+						Title = TitleFor(slot.Name, slot.Latitude is not null),
+						Group = "airport"
 					});
 				}
 			}
@@ -233,21 +250,43 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 				rows.Add(new MapObjectRow
 				{
 					Id = MapSceneBuilder.WindsockId,
-					Title = TitleFor("Windsock", _airport.HasWindsock)
+					Title = TitleFor("Windsock", _airport.HasWindsock),
+					Group = "airport"
+				});
+			}
+
+			foreach (var xref in _airport.XrefObjects)
+			{
+				rows.Add(new MapObjectRow
+				{
+					Id = MapSceneBuilder.XrefId(xref.Id),
+					Title = TitleFor(xref.ListTitle, xref.HasPosition),
+					Group = "object"
 				});
 			}
 		}
 
+		if (_listFilter != "all")
+			rows = rows.Where(r => r.Group == (_listFilter == "objects" ? "object" : "airport")).ToList();
+		if (!string.IsNullOrWhiteSpace(_placedFilter))
+		{
+			rows = rows.Where(r => r.Title.Contains(_placedFilter.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+		}
+
 		_suppressObjectSelection = true;
 		ObjectList.ItemsSource = rows;
-		ObjectList.SelectedItem = rows.FirstOrDefault(r => r.Id == _selectedId) ?? rows[0];
-		_selectedId = ObjectList.SelectedItem is MapObjectRow selected ? selected.Id : MapSceneBuilder.HelipadId;
+		ObjectList.SelectedItem = rows.FirstOrDefault(r => r.Id == _selectedId);
 		_suppressObjectSelection = false;
 		if (MapSceneBuilder.TryParseParkingId(_selectedId, out var selectedParkingId))
 			_selectedParkingId = selectedParkingId;
 		else
 			_selectedParkingId = null;
+		if (MapSceneBuilder.TryParseXrefId(_selectedId, out var selectedXrefId))
+			_selectedXrefId = selectedXrefId;
+		else
+			_selectedXrefId = null;
 		BindSelectedParkingFields();
+		BindSelectedXrefFields();
 	}
 
 	static string TitleFor(string name, bool placed) =>
@@ -260,7 +299,10 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		WindsockInspector.IsVisible = _selectedId == MapSceneBuilder.WindsockId;
 		ParkingInspector.IsVisible = MapSceneBuilder.TryParseParkingId(_selectedId, out var parkingId);
 		_selectedParkingId = ParkingInspector.IsVisible ? parkingId : null;
+		XrefInspector.IsVisible = MapSceneBuilder.TryParseXrefId(_selectedId, out var xrefId);
+		_selectedXrefId = XrefInspector.IsVisible ? xrefId : null;
 		BindSelectedParkingFields();
+		BindSelectedXrefFields();
 	}
 
 	void BindSelectedParkingFields()
@@ -274,6 +316,34 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		ParkingPositionEntry.Text = GeoCoordinateParser.Format(slot.Latitude, slot.Longitude);
 		ParkingHeadingEntry.Text = slot.Heading.ToString("0.###", CultureInfo.InvariantCulture);
 		ParkingSizeEntry.Text = slot.Size.ToString("0.###", CultureInfo.InvariantCulture);
+	}
+
+	void BindSelectedXrefFields()
+	{
+		if (_airport is null || _selectedXrefId is not { } id || !XrefInspector.IsVisible)
+			return;
+		var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == id);
+		if (xref is null)
+			return;
+		XrefNameLabel.Text = xref.ListTitle;
+		XrefLibraryLabel.Text = string.IsNullOrEmpty(xref.Library)
+			? "Catalog"
+			: XrefCatalog.LibraryTitle(xref.Library);
+		XrefPositionEntry.Text = GeoCoordinateParser.Format(xref.Latitude, xref.Longitude);
+		XrefHeadingEntry.Text = xref.Heading.ToString("0.###", CultureInfo.InvariantCulture);
+		XrefScaleEntry.Text = xref.EffectiveScale.ToString("0.###", CultureInfo.InvariantCulture);
+		XrefHeightEntry.Text = xref.HeightOffset.ToString("0.###", CultureInfo.InvariantCulture);
+		_ = LoadXrefThumbAsync(xref.Name);
+	}
+
+	async Task LoadXrefThumbAsync(string name)
+	{
+		var thumb = await XrefCatalog.LoadThumbAsync(name);
+		if (_selectedXrefId is null || XrefNameLabel.Text != name)
+			return;
+		XrefThumb.Source = thumb;
+		XrefInitial.IsVisible = thumb is null;
+		XrefInitial.Text = string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
 	}
 
 	void OnObjectSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -321,6 +391,12 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			var slot = _airport.ParkingSlots.FirstOrDefault(s => s.Id == parkingId);
 			lat = slot?.Latitude;
 			lon = slot?.Longitude;
+		}
+		else if (MapSceneBuilder.TryParseXrefId(_selectedId, out var xrefId))
+		{
+			var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == xrefId);
+			lat = xref?.Latitude;
+			lon = xref?.Longitude;
 		}
 
 		if (lat is not { } plat || lon is not { } plon)
@@ -399,6 +475,12 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			return slot?.Latitude is not null && slot.Longitude is not null;
 		}
 
+		if (MapSceneBuilder.TryParseXrefId(target, out var xrefId))
+		{
+			var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == xrefId);
+			return xref?.HasPosition == true;
+		}
+
 		return false;
 	}
 
@@ -444,6 +526,17 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			if (_selectedParkingId == parkingId)
 				ParkingPositionEntry.Text = GeoCoordinateParser.Format(lat, lon);
 		}
+		else if (MapSceneBuilder.TryParseXrefId(target, out var xrefId))
+		{
+			var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == xrefId);
+			if (xref is null)
+				return;
+			xref.Latitude = lat;
+			xref.Longitude = lon;
+			xref.NotifyListSummary();
+			if (_selectedXrefId == xrefId)
+				XrefPositionEntry.Text = GeoCoordinateParser.Format(lat, lon);
+		}
 		else
 			return;
 
@@ -478,6 +571,16 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			slot.NotifyListSummary();
 			if (_selectedParkingId == parkingId)
 				ParkingHeadingEntry.Text = heading.ToString("0.###", CultureInfo.InvariantCulture);
+		}
+		else if (MapSceneBuilder.TryParseXrefId(target, out var xrefId))
+		{
+			var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == xrefId);
+			if (xref is null)
+				return;
+			xref.Heading = heading;
+			xref.NotifyListSummary();
+			if (_selectedXrefId == xrefId)
+				XrefHeadingEntry.Text = heading.ToString("0.###", CultureInfo.InvariantCulture);
 		}
 		else
 			return;
@@ -631,6 +734,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			_airport.WindsockScale = windsockScale;
 
 		ApplyLooseParking();
+		ApplyLooseXref();
 	}
 
 	void ApplyLooseParking()
@@ -654,6 +758,37 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		if (TryParseDouble(ParkingSizeEntry.Text, out var size) && size > 0)
 			slot.Size = size;
 		slot.NotifyListSummary();
+	}
+
+	void OnXrefFieldsChanged(object? sender, EventArgs e)
+	{
+		if (!XrefInspector.IsVisible)
+			return;
+		ApplyLooseXref();
+		RefreshObjectList();
+		_ = PushSceneAsync(fit: false);
+	}
+
+	void ApplyLooseXref()
+	{
+		if (_airport is null || _selectedXrefId is not { } id)
+			return;
+		var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == id);
+		if (xref is null)
+			return;
+		if (GeoCoordinateParser.TryParse(XrefPositionEntry.Text, out var lat, out var lon))
+		{
+			xref.Latitude = lat;
+			xref.Longitude = lon;
+		}
+
+		if (TryParseDouble(XrefHeadingEntry.Text, out var heading))
+			xref.Heading = heading;
+		if (TryParseDouble(XrefScaleEntry.Text, out var scale) && scale > 0)
+			xref.Scale = scale;
+		if (TryParseDouble(XrefHeightEntry.Text, out var height))
+			xref.HeightOffset = height;
+		xref.NotifyListSummary();
 	}
 
 	bool TryApplyFields(out string? error)
@@ -761,6 +896,27 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 					error = $"Parking '{slot.Name}' size must be greater than 0.";
 					return false;
 				}
+			}
+		}
+
+		foreach (var xref in _airport.XrefObjects)
+		{
+			if (string.IsNullOrWhiteSpace(xref.Name))
+			{
+				error = "Each object needs a catalog name.";
+				return false;
+			}
+
+			if (!xref.HasPosition)
+			{
+				error = $"Object '{xref.Name}' needs a position. Select it and tap the map.";
+				return false;
+			}
+
+			if (xref.Scale <= 0)
+			{
+				error = $"Object '{xref.Name}' scale must be greater than 0.";
+				return false;
 			}
 		}
 
@@ -878,7 +1034,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			       WindsockHeightEntry.Text,
 			       DummyHelipadCheck.IsChecked,
 			       HelipadHeightOffsetEntry.Text) ||
-		       !_snapshot.MatchesParking(_airport);
+		       !_snapshot.MatchesParking(_airport) ||
+		       !_snapshot.MatchesXref(_airport);
 	}
 
 	void OnIcaoChanged(object? sender, TextChangedEventArgs e) => UpdateTmeCodeLabel();
@@ -915,7 +1072,9 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_airport.IsNew = false;
 		foreach (var slot in _airport.ParkingSlots)
 			slot.IsNew = false;
-		if (wasNew || _snapshot is null || !_snapshot.MatchesAirport(_airport) || !_snapshot.MatchesParking(_airport))
+		foreach (var xref in _airport.XrefObjects)
+			xref.IsNew = false;
+		if (wasNew || _snapshot is null || !_snapshot.MatchesAirport(_airport) || !_snapshot.MatchesParking(_airport) || !_snapshot.MatchesXref(_airport))
 			ProjectSession.MarkDirty();
 
 		_leaving = true;
@@ -1026,9 +1185,119 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_airport.ParkingSlots.Remove(slot);
 		_airport.NotifyListSummary();
 		_selectedId = MapSceneBuilder.HelipadId;
+		_selectedXrefId = null;
 		RefreshObjectList();
 		ShowInspector();
 		_ = PushSceneAsync(fit: false);
+	}
+
+	async void OnNewObject(object? sender, EventArgs e)
+	{
+		if (_airport is null || !HasAirportLocation())
+		{
+			await DisplayAlert("Airport", "Place the helipad (airport location) first.", "OK");
+			return;
+		}
+
+		ApplyLooseFields();
+		XrefPickRequest.Begin(null);
+		await Shell.Current.GoToAsync("xref");
+	}
+
+	async void OnChangeObject(object? sender, EventArgs e)
+	{
+		if (_selectedXrefId is not { } id)
+			return;
+		ApplyLooseFields();
+		XrefPickRequest.Begin(id);
+		await Shell.Current.GoToAsync("xref");
+	}
+
+	async void OnDeleteSelectedXref(object? sender, EventArgs e)
+	{
+		if (_airport is null || _selectedXrefId is not { } id)
+			return;
+		var xref = _airport.XrefObjects.FirstOrDefault(s => s.Id == id);
+		if (xref is null)
+			return;
+		if (!await DisplayAlert("Delete object", $"Remove {xref.ListTitle}?", "Delete", "Cancel"))
+			return;
+
+		_airport.XrefObjects.Remove(xref);
+		_airport.NotifyListSummary();
+		_selectedId = MapSceneBuilder.HelipadId;
+		_selectedXrefId = null;
+		RefreshObjectList();
+		ShowInspector();
+		_ = PushSceneAsync(fit: false);
+	}
+
+	void OnFilterAll(object? sender, EventArgs e) => SetListFilter("all");
+
+	void OnFilterAirport(object? sender, EventArgs e) => SetListFilter("airport");
+
+	void OnFilterObjects(object? sender, EventArgs e) => SetListFilter("objects");
+
+	void OnObjectFilterChanged(object? sender, TextChangedEventArgs e)
+	{
+		_placedFilter = e.NewTextValue ?? string.Empty;
+		RefreshObjectList();
+	}
+
+	void SetListFilter(string filter)
+	{
+		_listFilter = filter;
+		PaintListFilters();
+		RefreshObjectList();
+	}
+
+	void PaintListFilters()
+	{
+		PaintFilterButton(FilterAllButton, _listFilter == "all");
+		PaintFilterButton(FilterAirportButton, _listFilter == "airport");
+		PaintFilterButton(FilterObjectsButton, _listFilter == "objects");
+	}
+
+	static void PaintFilterButton(Button button, bool on)
+	{
+		button.BackgroundColor = on ? Color.FromArgb("#0066CC") : Color.FromArgb("#1A1A1A");
+		button.TextColor = Colors.White;
+	}
+
+	bool ApplyPendingXrefPick()
+	{
+		if (_airport is null || !XrefPickRequest.TryConsume(out var library, out var name, out var replaceId))
+			return false;
+
+		if (replaceId is { } id)
+		{
+			var existing = _airport.XrefObjects.FirstOrDefault(s => s.Id == id);
+			if (existing is null)
+				return false;
+			existing.Library = library;
+			existing.Name = name;
+			existing.NotifyListSummary();
+			_selectedId = MapSceneBuilder.XrefId(existing.Id);
+		}
+		else
+		{
+			var created = new XrefObject
+			{
+				IsNew = true,
+				Library = library,
+				Name = name
+			};
+			_airport.XrefObjects.Add(created);
+			_selectedId = MapSceneBuilder.XrefId(created.Id);
+			_listFilter = "objects";
+		}
+
+		_airport.NotifyListSummary();
+		_highlightOnMap = true;
+		PaintListFilters();
+		ShowInspector();
+		RefreshObjectList();
+		return true;
 	}
 
 	sealed record ParkingSnap(
@@ -1062,6 +1331,43 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			Size == slot.Size;
 	}
 
+	sealed record XrefSnap(
+		Guid Id,
+		string Library,
+		string Name,
+		double? Latitude,
+		double? Longitude,
+		double Heading,
+		double Scale,
+		double HeightOffset)
+	{
+		public static XrefSnap Capture(XrefObject xref) =>
+			new(xref.Id, xref.Library, xref.Name, xref.Latitude, xref.Longitude, xref.Heading, xref.Scale, xref.HeightOffset);
+
+		public void Restore(XrefObject xref)
+		{
+			xref.Library = Library;
+			xref.Name = Name;
+			xref.Latitude = Latitude;
+			xref.Longitude = Longitude;
+			xref.Heading = Heading;
+			xref.Scale = Scale;
+			xref.HeightOffset = HeightOffset;
+			xref.IsNew = false;
+			xref.NotifyListSummary();
+		}
+
+		public bool Matches(XrefObject xref) =>
+			Id == xref.Id &&
+			Library == xref.Library &&
+			Name == xref.Name &&
+			Latitude == xref.Latitude &&
+			Longitude == xref.Longitude &&
+			Heading == xref.Heading &&
+			Scale == xref.Scale &&
+			HeightOffset == xref.HeightOffset;
+	}
+
 	sealed record AirportSnapshot(
 		string Icao4,
 		string Name,
@@ -1079,7 +1385,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		double WindsockHeightOffset,
 		bool DummyHelipadEnabled,
 		double HelipadHeightOffset,
-		ParkingSnap[] Parking)
+		ParkingSnap[] Parking,
+		XrefSnap[] Xrefs)
 	{
 		public static AirportSnapshot Capture(AirportEntry airport) => new(
 			airport.Icao4,
@@ -1098,7 +1405,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			airport.WindsockHeightOffset,
 			airport.DummyHelipadEnabled,
 			airport.HelipadHeightOffset,
-			airport.ParkingSlots.Select(ParkingSnap.Capture).ToArray());
+			airport.ParkingSlots.Select(ParkingSnap.Capture).ToArray(),
+			airport.XrefObjects.Select(XrefSnap.Capture).ToArray());
 
 		public void Restore(AirportEntry airport)
 		{
@@ -1119,6 +1427,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			airport.DummyHelipadEnabled = DummyHelipadEnabled;
 			airport.HelipadHeightOffset = HelipadHeightOffset;
 			RestoreParking(airport);
+			RestoreXrefs(airport);
 		}
 
 		public bool MatchesAirport(AirportEntry airport) =>
@@ -1142,6 +1451,10 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		public bool MatchesParking(AirportEntry airport) =>
 			Parking.Length == airport.ParkingSlots.Count &&
 			Parking.Zip(airport.ParkingSlots, (snap, slot) => snap.Matches(slot)).All(x => x);
+
+		public bool MatchesXref(AirportEntry airport) =>
+			Xrefs.Length == airport.XrefObjects.Count &&
+			Xrefs.Zip(airport.XrefObjects, (snap, xref) => snap.Matches(xref)).All(x => x);
 
 		public bool MatchesForm(
 			string? icao, string? name, string? position, string? radiusText, string? headingText,
@@ -1204,6 +1517,23 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			airport.ParkingSlots.Clear();
 			foreach (var slot in next)
 				airport.ParkingSlots.Add(slot);
+		}
+
+		void RestoreXrefs(AirportEntry airport)
+		{
+			var remaining = airport.XrefObjects.ToDictionary(s => s.Id);
+			var next = new List<XrefObject>();
+			foreach (var snap in Xrefs)
+			{
+				if (!remaining.Remove(snap.Id, out var xref))
+					continue;
+				snap.Restore(xref);
+				next.Add(xref);
+			}
+
+			airport.XrefObjects.Clear();
+			foreach (var xref in next)
+				airport.XrefObjects.Add(xref);
 		}
 
 		static bool SameOptionalPosition(string? text, double? latitude, double? longitude)
