@@ -86,7 +86,8 @@ public partial class XrefPickerPage : ContentPage
 			{
 				Library = o.Library,
 				Name = o.Name,
-				LibraryTitle = XrefCatalog.LibraryTitle(o.Library)
+				LibraryTitle = XrefCatalog.LibraryTitle(o.Library),
+				SizeText = XrefCatalog.FormatSize(o)
 			})
 			.ToList();
 		ThumbGrid.ItemsSource = rows;

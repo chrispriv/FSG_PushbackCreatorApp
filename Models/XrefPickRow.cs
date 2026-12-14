@@ -8,6 +8,7 @@ public sealed class XrefPickRow : ObservableEntity
 	public required string Library { get; init; }
 	public required string Name { get; init; }
 	public string LibraryTitle { get; init; } = string.Empty;
+	public string SizeText { get; init; } = string.Empty;
 
 	public ImageSource? Thumb
 	{

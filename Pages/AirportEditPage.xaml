@@ -20,7 +20,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <ScrollView>
+            <ScrollView x:Name="FormScroll">
                 <VerticalStackLayout Spacing="8" Padding="0,0,12,8">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                         <Button Text="←"
@@ -105,45 +105,28 @@
                     </Border>
 
                     <Label Text="Map objects" Style="{StaticResource FieldCaption}" />
-                    <Grid x:Name="ParkingToolbar" ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button x:Name="NewParkingButton"
-                                Text="New parking slot"
+                    <Grid x:Name="ObjectToolbar" ColumnDefinitions="*,*,*" ColumnSpacing="6" IsVisible="False">
+                        <Button x:Name="AddParkingButton"
+                                Text="Add parking"
+                                Padding="4,8"
                                 Clicked="OnNewParking" />
-                        <Button x:Name="SortParkingButton"
+                        <Button x:Name="AddObjectButton"
                                 Grid.Column="1"
+                                Text="Add object"
+                                Padding="4,8"
+                                Clicked="OnNewObject" />
+                        <Button x:Name="SortButton"
+                                Grid.Column="2"
                                 Text="Sort A–Z"
                                 Style="{StaticResource QuietButton}"
-                                Clicked="OnSortParking" />
+                                Padding="4,8"
+                                Clicked="OnSortList" />
                     </Grid>
                     <Label x:Name="ParkingHintLabel" FontSize="12" TextColor="{StaticResource TextDim}" />
-                    <Grid x:Name="ObjectToolbar" ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="False">
-                        <Button x:Name="NewObjectButton"
-                                Text="New object"
-                                Clicked="OnNewObject" />
-                        <Entry x:Name="ObjectFilterEntry"
-                               Grid.Column="1"
-                               Placeholder="Filter placed"
-                               Keyboard="Text"
-                               TextChanged="OnObjectFilterChanged" />
-                    </Grid>
-                    <Grid x:Name="ObjectFilterBar" ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="False">
-                        <Button x:Name="FilterAllButton"
-                                Text="All"
-                                Clicked="OnFilterAll" />
-                        <Button x:Name="FilterAirportButton"
-                                Grid.Column="1"
-                                Text="Airport"
-                                Style="{StaticResource QuietButton}"
-                                Clicked="OnFilterAirport" />
-                        <Button x:Name="FilterObjectsButton"
-                                Grid.Column="2"
-                                Text="Objects"
-                                Style="{StaticResource QuietButton}"
-                                Clicked="OnFilterObjects" />
-                    </Grid>
                     <CollectionView x:Name="ObjectList"
                                     SelectionMode="Single"
-                                    HeightRequest="150"
+                                    HeightRequest="240"
+                                    ItemsUpdatingScrollMode="KeepScrollOffset"
                                     SelectionChanged="OnObjectSelectionChanged">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="services:MapObjectRow">
@@ -300,12 +283,19 @@
                 </VerticalStackLayout>
             </ScrollView>
 
-            <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Text="Save" Clicked="OnSave" />
+            <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                <Button Text="Save" Padding="4,8" Clicked="OnSave" />
                 <Button Grid.Column="1"
                         Text="Cancel"
                         Style="{StaticResource QuietButton}"
+                        Padding="4,8"
                         Clicked="OnCancel" />
+                <Button x:Name="FilterButton"
+                        Grid.Column="2"
+                        Text="Filter on"
+                        Style="{StaticResource QuietButton}"
+                        Padding="4,8"
+                        Clicked="OnFilterClicked" />
             </Grid>
         </Grid>
 

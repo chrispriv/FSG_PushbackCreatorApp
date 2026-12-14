@@ -22,6 +22,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	Guid? _selectedXrefId;
 	string _listFilter = "all";
 	string _placedFilter = string.Empty;
+	List<MapObjectRow> _shownRows = [];
+	int _listScrollTicket;
 
 	public string AirportId { get; set; } = string.Empty;
 
@@ -32,11 +34,20 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	public AirportEditPage()
 	{
 		InitializeComponent();
+		ObjectList.HandlerChanged += (_, _) => EnableObjectListNestedScroll();
 		SizeChanged += (_, _) =>
 		{
 			if (Width > 0)
 				ApplyLayout(Width >= 720);
 		};
+	}
+
+	void EnableObjectListNestedScroll()
+	{
+#if ANDROID
+		if (ObjectList.Handler?.PlatformView is AndroidX.RecyclerView.Widget.RecyclerView recycler)
+			recycler.NestedScrollingEnabled = true;
+#endif
 	}
 
 	protected override void OnAppearing()
@@ -48,8 +59,9 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		if (!same)
 			BindAirport();
 		var picked = ApplyPendingXrefPick();
-		if (picked || !same)
-			_ = PushSceneAsync(fit: !same && !picked);
+		var filtered = ApplyPendingObjectFilter();
+		if (picked || filtered || !same)
+			_ = PushSceneAsync(fit: !same && !picked && !filtered);
 	}
 
 	protected override bool OnBackButtonPressed()
@@ -195,18 +207,31 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		else
 			SearchStatusLabel.Text = "No helipad yet. Search for the airport, then tap the map to set the airport location.";
 
-		ParkingToolbar.IsVisible = !isHeliport && located;
-		NewParkingButton.IsEnabled = !isHeliport && located;
-		SortParkingButton.IsEnabled = !isHeliport && located;
 		ObjectToolbar.IsVisible = located;
-		ObjectFilterBar.IsVisible = located;
-		NewObjectButton.IsEnabled = located;
-		PaintListFilters();
+		AddParkingButton.IsVisible = !isHeliport;
+		AddParkingButton.IsEnabled = !isHeliport && located;
+		AddObjectButton.IsEnabled = located;
+		SortButton.IsEnabled = located;
+		ObjectToolbar.ColumnDefinitions.Clear();
+		if (isHeliport)
+		{
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(0)));
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+		}
+		else
+		{
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+		}
+
+		UpdateFilterButton();
 		ParkingHintLabel.Text = !located
 			? "Place the helipad (airport location) first. Other objects stay unavailable until then."
 			: isHeliport
-				? "New object places a catalog XREF. Drag the footprint. Drag the diamond to set heading (0 = north)."
-				: "Add pushback slots or objects, then drag them on the map. Drag the diamond on the arrow to set heading.";
+				? "Add object places a catalog XREF. Drag the footprint. Drag the diamond to set heading (0 = north)."
+				: "Add parking or objects, then drag them on the map. Drag the diamond on the arrow to set heading.";
 	}
 
 	void RefreshObjectList()
@@ -273,10 +298,20 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			rows = rows.Where(r => r.Title.Contains(_placedFilter.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 		}
 
+		var selectedIndex = rows.FindIndex(r => r.Id == _selectedId);
+		var previousId = (ObjectList.SelectedItem as MapObjectRow)?.Id;
+		var replaced = !RowsMatch(_shownRows, rows);
 		_suppressObjectSelection = true;
-		ObjectList.ItemsSource = rows;
-		ObjectList.SelectedItem = rows.FirstOrDefault(r => r.Id == _selectedId);
+		if (replaced)
+		{
+			_shownRows = rows;
+			ObjectList.ItemsSource = _shownRows;
+		}
+
+		ObjectList.SelectedItem = selectedIndex >= 0 ? _shownRows[selectedIndex] : null;
 		_suppressObjectSelection = false;
+		if (selectedIndex >= 0 && (replaced || previousId != _selectedId))
+			QueueScrollToRow(selectedIndex);
 		if (MapSceneBuilder.TryParseParkingId(_selectedId, out var selectedParkingId))
 			_selectedParkingId = selectedParkingId;
 		else
@@ -291,6 +326,49 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 	static string TitleFor(string name, bool placed) =>
 		placed ? name : $"{name}  ·  not placed";
+
+	static bool RowsMatch(List<MapObjectRow> current, List<MapObjectRow> next)
+	{
+		if (current.Count != next.Count)
+			return false;
+		for (var i = 0; i < current.Count; i++)
+		{
+			if (current[i].Id != next[i].Id || current[i].Title != next[i].Title || current[i].Group != next[i].Group)
+				return false;
+		}
+
+		return true;
+	}
+
+	void QueueScrollToRow(int index)
+	{
+		var ticket = ++_listScrollTicket;
+		var formY = FormScroll.ScrollY;
+		Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(50), () =>
+		{
+			if (ticket != _listScrollTicket || ObjectList.Handler is null)
+				return;
+			if (ObjectList.ItemsSource is not System.Collections.ICollection source || index < 0 || index >= source.Count)
+				return;
+			try
+			{
+				ObjectList.ScrollTo(index, position: ScrollToPosition.Center, animate: false);
+			}
+			catch (InvalidOperationException)
+			{
+				return;
+			}
+			catch (ArgumentOutOfRangeException)
+			{
+				return;
+			}
+
+			// The list sits inside the form ScrollView. Keep the form where it was
+			// so only the object list moves to the selected row.
+			if (Math.Abs(FormScroll.ScrollY - formY) > 1)
+				_ = FormScroll.ScrollToAsync(0, formY, false);
+		});
+	}
 
 	void ShowInspector()
 	{
@@ -326,9 +404,9 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		if (xref is null)
 			return;
 		XrefNameLabel.Text = xref.ListTitle;
-		XrefLibraryLabel.Text = string.IsNullOrEmpty(xref.Library)
-			? "Catalog"
-			: XrefCatalog.LibraryTitle(xref.Library);
+		var typeName = string.IsNullOrEmpty(xref.Library) ? "Object" : XrefCatalog.LibraryTitle(xref.Library);
+		var sizeText = XrefCatalog.FormatSize(XrefCatalog.Find(xref.Library, xref.Name), xref.EffectiveScale);
+		XrefLibraryLabel.Text = string.IsNullOrEmpty(sizeText) ? typeName : $"{typeName} ({sizeText})";
 		XrefPositionEntry.Text = GeoCoordinateParser.Format(xref.Latitude, xref.Longitude);
 		XrefHeadingEntry.Text = xref.Heading.ToString("0.###", CultureInfo.InvariantCulture);
 		XrefScaleEntry.Text = xref.EffectiveScale.ToString("0.###", CultureInfo.InvariantCulture);
@@ -442,6 +520,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 					_highlightOnMap = true;
 					_ignoreListPan = true;
 					_selectedId = msg.Id;
+					RevealIfFilteredOut(msg.Id);
 					RefreshObjectList();
 					ShowInspector();
 				}
@@ -495,6 +574,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			target = MapSceneBuilder.HelipadId;
 		if (fromClick && TargetHasPosition(target))
 			return;
+		RevealIfFilteredOut(target);
 		_highlightOnMap = true;
 
 		if (target == MapSceneBuilder.HelipadId)
@@ -552,6 +632,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			return;
 		heading = (heading % 360 + 360) % 360;
 		var target = string.IsNullOrEmpty(id) ? _selectedId : id;
+		RevealIfFilteredOut(target);
 		if (target == MapSceneBuilder.HelipadId)
 		{
 			_airport.HelipadHeading = heading;
@@ -1103,41 +1184,54 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		await Shell.Current.GoToAsync("..");
 	}
 
-	async void OnSortParking(object? sender, EventArgs e)
+	async void OnSortList(object? sender, EventArgs e)
 	{
 		if (_airport is null)
 			return;
-		if (_airport.Kind == AirportKind.Heliport)
-			return;
 
 		ApplyLooseFields();
-		var slots = _airport.ParkingSlots;
-		if (slots.Count == 0)
+		var slots = _airport.Kind == AirportKind.Heliport
+			? []
+			: _airport.ParkingSlots
+				.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+				.ThenBy(s => s.Id)
+				.ToList();
+		var objects = _airport.XrefObjects
+			.OrderBy(s => XrefCatalog.SortKey(s.Library, s.Name), StringComparer.OrdinalIgnoreCase)
+			.ThenBy(s => s.Id)
+			.ToList();
+		var parkingSame = _airport.Kind == AirportKind.Heliport ||
+		                  _airport.ParkingSlots.Select(s => s.Id).SequenceEqual(slots.Select(s => s.Id));
+		var objectsSame = _airport.XrefObjects.Select(s => s.Id).SequenceEqual(objects.Select(s => s.Id));
+		if (_airport.ParkingSlots.Count == 0 && _airport.XrefObjects.Count == 0)
 		{
-			await DisplayAlert("Sort A–Z", "No parking slots to sort.", "OK");
+			await DisplayAlert("Sort A–Z", "Nothing to sort yet.", "OK");
 			return;
 		}
 
-		var ordered = slots
-			.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
-			.ThenBy(s => s.Id)
-			.ToList();
-		if (slots.Select(s => s.Id).SequenceEqual(ordered.Select(s => s.Id)))
+		if (parkingSame && objectsSame)
 		{
-			await DisplayAlert("Sort A–Z", "Parking slots are already in name order.", "OK");
+			await DisplayAlert("Sort A–Z", "Parking and objects are already in order.", "OK");
 			return;
 		}
 
 		if (!await DisplayAlert(
 			    "Sort A–Z",
-			    "Sort parking slots A–Z by name? The list order is kept in this project and in the next TME/ZIP export.",
+			    "Sort parking by name, and objects by type then name (Aircraft-name)? Helipad and tower stay at the top. The order is kept for the next export.",
 			    "Sort",
 			    "Cancel"))
 			return;
 
-		slots.Clear();
-		foreach (var slot in ordered)
-			slots.Add(slot);
+		if (_airport.Kind != AirportKind.Heliport)
+		{
+			_airport.ParkingSlots.Clear();
+			foreach (var slot in slots)
+				_airport.ParkingSlots.Add(slot);
+		}
+
+		_airport.XrefObjects.Clear();
+		foreach (var xref in objects)
+			_airport.XrefObjects.Add(xref);
 
 		_airport.NotifyListSummary();
 		RefreshObjectList();
@@ -1167,6 +1261,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_selectedId = MapSceneBuilder.ParkingId(slot.Id);
 		_selectedParkingId = slot.Id;
 		_airport.NotifyListSummary();
+		RevealIfFilteredOut(_selectedId);
 		ShowInspector();
 		RefreshObjectList();
 		_ = PushSceneAsync(fit: false);
@@ -1232,36 +1327,77 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_ = PushSceneAsync(fit: false);
 	}
 
-	void OnFilterAll(object? sender, EventArgs e) => SetListFilter("all");
-
-	void OnFilterAirport(object? sender, EventArgs e) => SetListFilter("airport");
-
-	void OnFilterObjects(object? sender, EventArgs e) => SetListFilter("objects");
-
-	void OnObjectFilterChanged(object? sender, TextChangedEventArgs e)
+	async void OnFilterClicked(object? sender, EventArgs e)
 	{
-		_placedFilter = e.NewTextValue ?? string.Empty;
+		if (IsFilterActive())
+		{
+			ClearFilter();
+			RefreshObjectList();
+			return;
+		}
+
+		ObjectFilterRequest.Begin(_listFilter, _placedFilter);
+		await Shell.Current.GoToAsync("filter");
+	}
+
+	bool IsFilterActive() =>
+		_listFilter != "all" || !string.IsNullOrWhiteSpace(_placedFilter);
+
+	void ClearFilter()
+	{
+		_listFilter = "all";
+		_placedFilter = string.Empty;
+		UpdateFilterButton();
+	}
+
+	void UpdateFilterButton() =>
+		FilterButton.Text = IsFilterActive() ? "Filter off" : "Filter on";
+
+	void RevealIfFilteredOut(string? id)
+	{
+		if (string.IsNullOrEmpty(id) || RowMatchesFilter(id))
+			return;
+		ClearFilter();
+	}
+
+	bool RowMatchesFilter(string id)
+	{
+		var group = MapSceneBuilder.TryParseXrefId(id, out _) ? "object" : "airport";
+		if (_listFilter == "airport" && group != "airport")
+			return false;
+		if (_listFilter == "objects" && group != "object")
+			return false;
+		if (string.IsNullOrWhiteSpace(_placedFilter))
+			return true;
+		return RowTitle(id).Contains(_placedFilter.Trim(), StringComparison.OrdinalIgnoreCase);
+	}
+
+	string RowTitle(string id)
+	{
+		if (_airport is null)
+			return string.Empty;
+		if (id == MapSceneBuilder.HelipadId)
+			return "Helipad";
+		if (id == MapSceneBuilder.TowerId)
+			return "Tower";
+		if (id == MapSceneBuilder.WindsockId)
+			return "Windsock";
+		if (MapSceneBuilder.TryParseParkingId(id, out var parkingId))
+			return _airport.ParkingSlots.FirstOrDefault(s => s.Id == parkingId)?.Name ?? string.Empty;
+		if (MapSceneBuilder.TryParseXrefId(id, out var xrefId))
+			return _airport.XrefObjects.FirstOrDefault(s => s.Id == xrefId)?.ListTitle ?? string.Empty;
+		return string.Empty;
+	}
+
+	bool ApplyPendingObjectFilter()
+	{
+		if (!ObjectFilterRequest.TryConsume(out var group, out var query))
+			return false;
+		_listFilter = group is "airport" or "objects" ? group : "all";
+		_placedFilter = query.Trim();
+		UpdateFilterButton();
 		RefreshObjectList();
-	}
-
-	void SetListFilter(string filter)
-	{
-		_listFilter = filter;
-		PaintListFilters();
-		RefreshObjectList();
-	}
-
-	void PaintListFilters()
-	{
-		PaintFilterButton(FilterAllButton, _listFilter == "all");
-		PaintFilterButton(FilterAirportButton, _listFilter == "airport");
-		PaintFilterButton(FilterObjectsButton, _listFilter == "objects");
-	}
-
-	static void PaintFilterButton(Button button, bool on)
-	{
-		button.BackgroundColor = on ? Color.FromArgb("#0066CC") : Color.FromArgb("#1A1A1A");
-		button.TextColor = Colors.White;
+		return true;
 	}
 
 	bool ApplyPendingXrefPick()
@@ -1289,12 +1425,12 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			};
 			_airport.XrefObjects.Add(created);
 			_selectedId = MapSceneBuilder.XrefId(created.Id);
-			_listFilter = "objects";
 		}
 
+		RevealIfFilteredOut(_selectedId);
 		_airport.NotifyListSummary();
 		_highlightOnMap = true;
-		PaintListFilters();
+		UpdateFilterButton();
 		ShowInspector();
 		RefreshObjectList();
 		return true;

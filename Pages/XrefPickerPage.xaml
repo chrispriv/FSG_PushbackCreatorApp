@@ -64,6 +64,11 @@
                                FontSize="10"
                                LineBreakMode="TailTruncation"
                                HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding SizeText}"
+                               FontSize="10"
+                               TextColor="{StaticResource TextDim}"
+                               LineBreakMode="TailTruncation"
+                               HorizontalTextAlignment="Center" />
                     </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

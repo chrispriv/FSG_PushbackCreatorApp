@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,6 +11,7 @@ public sealed class XrefSpec
 	public string Name { get; set; } = string.Empty;
 	public double SizeX { get; set; }
 	public double SizeY { get; set; }
+	public double SizeZ { get; set; }
 	public double CenterX { get; set; }
 	public double CenterY { get; set; }
 }
@@ -64,6 +66,31 @@ public static class XrefCatalog
 
 	public static string LibraryTitle(string? library) =>
 		library is not null && Titles.TryGetValue(library, out var title) ? title : library ?? string.Empty;
+
+	/// <summary>Horizontal size, then height, in metres. Scale multiplies all three axes.</summary>
+	public static string FormatSize(XrefSpec? spec, double scale = 1)
+	{
+		if (spec is null)
+			return string.Empty;
+		var factor = scale > 0 ? scale : 1;
+		return string.Create(
+			CultureInfo.InvariantCulture,
+			$"{FormatMetres(spec.SizeX * factor)} x {FormatMetres(spec.SizeY * factor)} x {FormatMetres(spec.SizeZ * factor)}m");
+	}
+
+	public static string SortKey(string? library, string? name)
+	{
+		var type = string.IsNullOrWhiteSpace(library) ? "Object" : LibraryTitle(library);
+		return type + "-" + (name ?? string.Empty);
+	}
+
+	static string FormatMetres(double metres)
+	{
+		var rounded = Math.Round(metres, 1, MidpointRounding.AwayFromZero);
+		if (Math.Abs(rounded - Math.Round(rounded, MidpointRounding.AwayFromZero)) < 0.05)
+			return Math.Round(rounded, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
+		return rounded.ToString("0.0", CultureInfo.InvariantCulture);
+	}
 
 	public static XrefSpec? Find(string? library, string? name)
 	{

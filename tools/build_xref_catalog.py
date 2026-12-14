@@ -68,6 +68,7 @@ def load_library(folder: Path) -> list[dict]:
                 "name": name,
                 "sizeX": round(mx[0] - mn[0], 4),
                 "sizeY": round(mx[1] - mn[1], 4),
+                "sizeZ": round(mx[2] - mn[2], 4),
                 "centerX": round(ce[0], 4),
                 "centerY": round(ce[1], 4),
             }
@@ -92,10 +93,14 @@ def write_thumbs(names: set[str]) -> int:
         if png.stem not in names:
             print(f"skip thumbnail with no catalog name: {png.name}")
             continue
+        dest = THUMB_OUT / f"{png.stem}.jpg"
+        if dest.exists() and dest.stat().st_mtime >= png.stat().st_mtime:
+            written += 1
+            continue
         with Image.open(png) as image:
             image = image.convert("RGB")
             image.thumbnail((128, 128))
-            image.save(THUMB_OUT / f"{png.stem}.jpg", "JPEG", quality=80, optimize=True)
+            image.save(dest, "JPEG", quality=80, optimize=True)
         written += 1
     return written
 

@@ -9,7 +9,8 @@ Android versionCode **300**.
 ### Added
 
 - Place catalog **XREF objects** on the airport map (seven Aerofly libraries, 910 objects). **New object** opens a category and thumbnail picker. The footprint uses each object's horizontal size and center. One POI `.toc` per airport holds the placed objects together with the existing windsock, tower dummy, and helipad object.
-- List filters **All**, **Airport**, and **Objects**, plus a filter on the placed rows.
+- List filters **All**, **Airport**, and **Objects**, plus a name filter, open from **Filter on** next to Save. **Filter off** clears them. A map edit of a hidden row clears the filter.
+- **Sort A–Z** orders parking by name and catalog objects by type then name (`Aircraft-name`). The inspector and the picker show size as width × depth × height.
 
 ## [2.0.2] — 2026-11-30
 
