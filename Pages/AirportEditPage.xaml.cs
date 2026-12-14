@@ -58,6 +58,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		           _airport.Id == id;
 		if (!same)
 			BindAirport();
+		ApplyPendingAirportHeight();
 		var picked = ApplyPendingXrefPick();
 		var filtered = ApplyPendingObjectFilter();
 		if (picked || filtered || !same)
@@ -1116,7 +1117,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			       DummyHelipadCheck.IsChecked,
 			       HelipadHeightOffsetEntry.Text) ||
 		       !_snapshot.MatchesParking(_airport) ||
-		       !_snapshot.MatchesXref(_airport);
+		       !_snapshot.MatchesXref(_airport) ||
+		       _airport.AirportHeight != _snapshot.AirportHeight;
 	}
 
 	void OnIcaoChanged(object? sender, TextChangedEventArgs e) => UpdateTmeCodeLabel();
@@ -1295,16 +1297,17 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		}
 
 		ApplyLooseFields();
-		XrefPickRequest.Begin(null);
+		XrefPickRequest.Begin(null, _airport.AirportHeight);
 		await Shell.Current.GoToAsync("xref");
 	}
 
 	async void OnChangeObject(object? sender, EventArgs e)
 	{
-		if (_selectedXrefId is not { } id)
+		if (_airport is null || _selectedXrefId is not { } id)
 			return;
 		ApplyLooseFields();
-		XrefPickRequest.Begin(id);
+		var library = _airport.XrefObjects.FirstOrDefault(s => s.Id == id)?.Library;
+		XrefPickRequest.Begin(id, _airport.AirportHeight, library);
 		await Shell.Current.GoToAsync("xref");
 	}
 
@@ -1398,6 +1401,13 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		UpdateFilterButton();
 		RefreshObjectList();
 		return true;
+	}
+
+	void ApplyPendingAirportHeight()
+	{
+		if (_airport is null || !XrefPickRequest.TryConsumeHeight(out var height))
+			return;
+		_airport.AirportHeight = height;
 	}
 
 	bool ApplyPendingXrefPick()
@@ -1521,6 +1531,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		double WindsockHeightOffset,
 		bool DummyHelipadEnabled,
 		double HelipadHeightOffset,
+		double? AirportHeight,
 		ParkingSnap[] Parking,
 		XrefSnap[] Xrefs)
 	{
@@ -1541,6 +1552,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			airport.WindsockHeightOffset,
 			airport.DummyHelipadEnabled,
 			airport.HelipadHeightOffset,
+			airport.AirportHeight,
 			airport.ParkingSlots.Select(ParkingSnap.Capture).ToArray(),
 			airport.XrefObjects.Select(XrefSnap.Capture).ToArray());
 
@@ -1562,6 +1574,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			airport.WindsockHeightOffset = WindsockHeightOffset;
 			airport.DummyHelipadEnabled = DummyHelipadEnabled;
 			airport.HelipadHeightOffset = HelipadHeightOffset;
+			airport.AirportHeight = AirportHeight;
 			RestoreParking(airport);
 			RestoreXrefs(airport);
 		}
@@ -1582,7 +1595,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			WindsockScale == airport.WindsockScale &&
 			WindsockHeightOffset == airport.WindsockHeightOffset &&
 			DummyHelipadEnabled == airport.DummyHelipadEnabled &&
-			HelipadHeightOffset == airport.HelipadHeightOffset;
+			HelipadHeightOffset == airport.HelipadHeightOffset &&
+			AirportHeight == airport.AirportHeight;
 
 		public bool MatchesParking(AirportEntry airport) =>
 			Parking.Length == airport.ParkingSlots.Count &&

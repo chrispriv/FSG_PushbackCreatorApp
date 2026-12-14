@@ -22,13 +22,25 @@
                    VerticalOptions="Center" />
         </Grid>
 
-        <Entry x:Name="SearchEntry"
-               Grid.Row="1"
-               Placeholder="Filter object name"
-               Keyboard="Text"
-               TextChanged="OnSearchChanged" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+            <VerticalStackLayout Spacing="0">
+                <Label Text="Filter object name" Style="{StaticResource FieldCaption}" />
+                <Entry x:Name="SearchEntry"
+                       Placeholder="Name"
+                       Keyboard="Text"
+                       TextChanged="OnSearchChanged" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="1" Spacing="0">
+                <Label Text="Airport height (as reference for objects)"
+                       Style="{StaticResource FieldCaption}"
+                       LineBreakMode="WordWrap" />
+                <Entry x:Name="HeightEntry"
+                       Placeholder="Empty or 0 = autoheight"
+                       Keyboard="Numeric" />
+            </VerticalStackLayout>
+        </Grid>
 
-        <ScrollView Grid.Row="2" Orientation="Horizontal" HeightRequest="44">
+        <ScrollView x:Name="CategoryScroll" Grid.Row="2" Orientation="Horizontal" HeightRequest="44">
             <HorizontalStackLayout x:Name="CategoryBar" Spacing="6" />
         </ScrollView>
 

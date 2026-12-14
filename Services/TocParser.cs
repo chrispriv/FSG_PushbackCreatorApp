@@ -25,6 +25,7 @@ public static class TocParser
 			if (!name.Success || !TryPosition(body, out var lon, out var lat, out var height))
 				continue;
 
+			height = airport.FromTocHeight(height);
 			var xrefName = name.Groups[1].Value;
 			if (IsTowerDummyXref(xrefName))
 			{
@@ -166,6 +167,18 @@ public static class TocParser
 		    pad.WindsockLongitude is not 32.864664 ||
 		    pad.WindsockLatitude is not 34.943618)
 			throw new InvalidOperationException("TOC parser failed the GR12 heliport sample.");
+
+		var elevated = new AirportEntry
+		{
+			Kind = AirportKind.Heliport,
+			Icao4 = "ZZZZ",
+			AirportHeight = 100
+		};
+		Apply(elevated, heliportSample);
+		if (!elevated.DummyHelipadEnabled ||
+		    elevated.HelipadHeightOffset != -23.5 - AirportEntry.DummyHelipadHeightAgl - 100 ||
+		    elevated.WindsockHeightOffset != -100)
+			throw new InvalidOperationException("TOC parser failed to subtract the airport height reference.");
 	}
 #endif
 }

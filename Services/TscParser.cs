@@ -9,6 +9,7 @@ public static class TscParser
 	static readonly Regex IcaoField = new(@"\[icao\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
 	static readonly Regex SnameField = new(@"\[sname\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
 	static readonly Regex PositionField = new(@"\[vector2_float64\]\[position\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
+	static readonly Regex HeightField = new(@"\[float64\]\[height\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
 	static readonly Regex TowerPositionField = new(@"\[vector2_float64\]\[tower_position\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
 	static readonly Regex HelipadBlock = new(
 		@"<\[tmsimulator_helipad\]\[element\]\[\d+\](?<body>.*?)(?:\n|\r)\s*>",
@@ -62,6 +63,9 @@ public static class TscParser
 			airport.HelipadLongitude = placeLon;
 			airport.HelipadLatitude = placeLat;
 		}
+
+		if (TryPlaceHeight(tsc, out var airportHeight))
+			airport.AirportHeight = airportHeight;
 
 		var towerMatch = TowerPositionField.Match(tsc);
 		if (towerMatch.Success && TryPair(towerMatch.Groups[1].Value, out var towerLon, out var towerLat))
@@ -153,6 +157,19 @@ public static class TscParser
 		return ProjectValidator.IsIcao4(four) ? four : null;
 	}
 
+	static bool TryPlaceHeight(string tsc, out double height)
+	{
+		height = 0;
+		var head = tsc;
+		var cut = tsc.IndexOf("[list_tmsimulator_helipad]", StringComparison.Ordinal);
+		if (cut < 0)
+			cut = tsc.IndexOf("[tmsimulator_helipad]", StringComparison.Ordinal);
+		if (cut > 0)
+			head = tsc[..cut];
+		var match = HeightField.Match(head);
+		return match.Success && TryNumber(match.Groups[1].Value, out height);
+	}
+
 	static bool TryFirstPosition(string text, out double longitude, out double latitude)
 	{
 		longitude = 0;
@@ -207,9 +224,26 @@ public static class TscParser
 		if (parsed.Kind != AirportKind.DummyPushback ||
 		    parsed.TmeCode != "BKPR00" ||
 		    parsed.FileIcao != "BKPR  " ||
+		    parsed.AirportHeight is not null ||
 		    parsed.ParkingSlots.Count != 1 ||
 		    parsed.ParkingSlots[0].Name != "A3")
 			throw new InvalidOperationException("TSC parser failed the BKPR00 sample.");
+
+		const string elevated =
+			"""
+			<[string8u][icao][ZZZZ]>
+			<[vector2_float64][position][7 46]>
+			<[float64][height][100]>
+			<[list_tmsimulator_helipad][helipads][]
+			    <[tmsimulator_helipad][element][0]
+			        <[float64][radius][20]>
+			        <[float64][heading][0]>
+			    >
+			>
+			""";
+		var absolute = Parse(elevated, "pkg/scenery/airports/zzzz/zzzz.tsc");
+		if (absolute.AirportHeight != 100)
+			throw new InvalidOperationException("TSC parser failed to read [height].");
 	}
 #endif
 }

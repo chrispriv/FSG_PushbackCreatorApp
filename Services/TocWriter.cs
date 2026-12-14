@@ -32,7 +32,7 @@ public static class TocWriter
 		{
 			if (airport.TowerLatitude is not { } tLat || airport.TowerLongitude is not { } tLon)
 				throw new InvalidOperationException($"{airport.TmeCode} tower dummy needs a tower position.");
-			WriteXref(sb, index++, DummyXrefName, tLon, tLat, airport.TowerHeightAgl, direction: 0, DummyScale);
+			WriteXref(sb, index++, DummyXrefName, tLon, tLat, airport.ToTocHeight(airport.TowerHeightAgl), direction: 0, DummyScale);
 		}
 
 		if (airport.HasDummyHelipad)
@@ -45,7 +45,7 @@ public static class TocWriter
 				DummyHelipadXrefName,
 				padLon,
 				padLat,
-				airport.HelipadTocHeight,
+				airport.ToTocHeight(airport.HelipadTocHeight),
 				HeadingToXrefDirection(airport.HelipadHeading),
 				AirportEntry.DummyHelipadScale.ToString("0.#", CultureInfo.InvariantCulture));
 		}
@@ -58,7 +58,7 @@ public static class TocWriter
 				WindsockXrefName,
 				airport.WindsockLongitude!.Value,
 				airport.WindsockLatitude!.Value,
-				airport.WindsockTocHeight,
+				airport.ToTocHeight(airport.WindsockTocHeight),
 				WadCoordinateConverter.NormalizeHeading(airport.WindsockDirection),
 				airport.EffectiveWindsockScale.ToString("0.###", CultureInfo.InvariantCulture));
 		}
@@ -73,7 +73,7 @@ public static class TocWriter
 				xref.Name.Trim(),
 				xref.Longitude!.Value,
 				xref.Latitude!.Value,
-				xref.HeightOffset,
+				airport.ToTocHeight(xref.HeightOffset),
 				HeadingToXrefDirection(xref.Heading),
 				xref.EffectiveScale.ToString("0.###", CultureInfo.InvariantCulture));
 		}

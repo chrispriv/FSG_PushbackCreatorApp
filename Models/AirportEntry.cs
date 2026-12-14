@@ -22,6 +22,7 @@ public sealed class AirportEntry : ObservableEntity
 	double _windsockHeightOffset;
 	bool _dummyHelipadEnabled;
 	double _helipadHeightOffset;
+	double? _airportHeight;
 
 	public const double DefaultHelipadRadius = 20;
 	public const double DummyHelipadHeightAgl = -60.5;
@@ -220,6 +221,24 @@ public sealed class AirportEntry : ObservableEntity
 	public double WindsockTocHeight => WindsockHeightOffset;
 
 	public double HelipadTocHeight => DummyHelipadHeightAgl + HelipadHeightOffset;
+
+	/// <summary>
+	/// Airport elevation in metres. Null keeps terrain autoheight and relative TOC offsets.
+	/// Any other value, including a negative elevation, is added to every TOC height on export.
+	/// </summary>
+	public double? AirportHeight
+	{
+		get => _airportHeight;
+		set => Set(ref _airportHeight, value is null || value.Value == 0 ? null : value);
+	}
+
+	public bool UsesAbsoluteObjectHeight => AirportHeight is not null;
+
+	public double ToTocHeight(double relativeMetres) =>
+		AirportHeight is { } reference ? reference + relativeMetres : relativeMetres;
+
+	public double FromTocHeight(double tocMetres) =>
+		AirportHeight is { } reference ? tocMetres - reference : tocMetres;
 
 	public bool WritesToc =>
 		WritesTowerDummy || HasWindsock || HasDummyHelipad || XrefObjects.Any(o => o.HasPosition);

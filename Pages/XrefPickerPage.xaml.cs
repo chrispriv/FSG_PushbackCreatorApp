@@ -1,3 +1,4 @@
+using System.Globalization;
 using FSG_PushbackCreator.Models;
 using FSG_PushbackCreator.Services;
 
@@ -8,6 +9,7 @@ public partial class XrefPickerPage : ContentPage
 	string _library = string.Empty;
 	string _query = string.Empty;
 	int _thumbGeneration;
+	bool _heightLoaded;
 	readonly List<Button> _categoryButtons = [];
 
 	public XrefPickerPage()
@@ -19,15 +21,63 @@ public partial class XrefPickerPage : ContentPage
 	{
 		base.OnAppearing();
 		TitleLabel.Text = XrefPickRequest.ReplaceId is null ? "Choose object" : "Change object";
+		if (!_heightLoaded)
+		{
+			HeightEntry.Text = XrefPickRequest.AirportHeight is { } height
+				? height.ToString("0.###", CultureInfo.InvariantCulture)
+				: string.Empty;
+			_heightLoaded = true;
+		}
+
+		_library = MatchingLibrary(XrefPickRequest.InitialLibrary);
+		_query = string.Empty;
+		SearchEntry.Text = string.Empty;
 		if (_categoryButtons.Count == 0)
 			BuildCategories();
+		else
+			PaintCategories();
 		ShowLibrary(_library);
+		ScrollCategoryIntoView();
+	}
+
+	protected override void OnDisappearing()
+	{
+		base.OnDisappearing();
+		_heightLoaded = false;
 	}
 
 	protected override bool OnBackButtonPressed()
 	{
-		_ = Shell.Current.GoToAsync("..");
+		_ = LeaveAsync(useSelection: false);
 		return true;
+	}
+
+	static string MatchingLibrary(string? library)
+	{
+		if (string.IsNullOrWhiteSpace(library))
+			return string.Empty;
+		return XrefCatalog.Libraries.FirstOrDefault(item =>
+			item.Equals(library, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+	}
+
+	void ScrollCategoryIntoView()
+	{
+		var index = 0;
+		if (!string.IsNullOrEmpty(_library))
+		{
+			var found = Array.IndexOf(XrefCatalog.Libraries, _library);
+			if (found < 0)
+				found = Array.FindIndex(
+					XrefCatalog.Libraries,
+					item => item.Equals(_library, StringComparison.OrdinalIgnoreCase));
+			if (found >= 0)
+				index = found + 1;
+		}
+
+		if (index < 0 || index >= _categoryButtons.Count)
+			return;
+		var button = _categoryButtons[index];
+		Dispatcher.Dispatch(() => CategoryScroll.ScrollToAsync(button, ScrollToPosition.MakeVisible, false));
 	}
 
 	void BuildCategories()
@@ -129,13 +179,26 @@ public partial class XrefPickerPage : ContentPage
 		UseButton.Text = $"Use {row.Name}";
 	}
 
-	async void OnUse(object? sender, EventArgs e)
+	async void OnUse(object? sender, EventArgs e) => await LeaveAsync(useSelection: true);
+
+	async void OnCancel(object? sender, EventArgs e) => await LeaveAsync(useSelection: false);
+
+	async Task LeaveAsync(bool useSelection)
 	{
-		if (ThumbGrid.SelectedItem is not XrefPickRow row)
+		if (!XrefPickRequest.TryParseHeight(HeightEntry.Text, out var height, out var error))
+		{
+			await DisplayAlert("Airport height", error, "OK");
 			return;
-		XrefPickRequest.Complete(row.Library, row.Name);
+		}
+
+		XrefPickRequest.CommitHeight(height);
+		if (useSelection)
+		{
+			if (ThumbGrid.SelectedItem is not XrefPickRow row)
+				return;
+			XrefPickRequest.Complete(row.Library, row.Name);
+		}
+
 		await Shell.Current.GoToAsync("..");
 	}
-
-	async void OnCancel(object? sender, EventArgs e) => await Shell.Current.GoToAsync("..");
 }
