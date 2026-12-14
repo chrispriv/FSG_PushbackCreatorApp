@@ -116,7 +116,7 @@ def main() -> None:
 
     JSON_OUT.parent.mkdir(parents=True, exist_ok=True)
     JSON_OUT.write_text(
-        json.dumps({"objects": objects}, ensure_ascii=True, separators=(",", ":")),
+        json.dumps({"objects": objects}, ensure_ascii=True, indent=2) + "\n",
         encoding="utf-8",
     )
     names = {row["name"] for row in objects}
