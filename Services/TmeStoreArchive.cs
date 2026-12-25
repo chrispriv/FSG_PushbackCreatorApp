@@ -17,6 +17,8 @@ public static class TmeStoreArchive
 
 		foreach (var airport in project.Airports)
 		{
+			if (airport.IsPoiObjects)
+				continue;
 			var folder = airport.FolderName;
 			if (string.IsNullOrWhiteSpace(folder))
 				throw new InvalidOperationException("Every airport needs a 4-character code.");

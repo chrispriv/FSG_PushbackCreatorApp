@@ -37,7 +37,7 @@ public partial class HomePage : ContentPage
 				: $" {imported.SkippedCount} other zip entries were skipped.";
 			await DisplayAlert(
 				title,
-				$"Loaded {imported.TscCount} airport(s) from {imported.Project.PackageFolderName}.{skip}",
+				$"Loaded {imported.TscCount} airport/poi(s) from {imported.Project.PackageFolderName}.{skip}",
 				"OK");
 		}
 		catch (Exception ex)

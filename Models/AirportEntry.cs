@@ -63,10 +63,13 @@ public sealed class AirportEntry : ObservableEntity
 		}
 	}
 
-	/// <summary>4 characters for a heliport, 6 characters (ICAO + 00) for folder and file names of a dummy pushback airport.</summary>
-	public string TmeCode => Kind == AirportKind.Heliport
-		? Icao4
-		: string.IsNullOrEmpty(Icao4) ? string.Empty : Icao4 + "00";
+	/// <summary>4 characters for a heliport, 6 characters (ICAO + 00) for a dummy pushback airport, or the POI name.</summary>
+	public string TmeCode => Kind switch
+	{
+		AirportKind.Heliport => Icao4,
+		AirportKind.PoiObjects => Name.Trim(),
+		_ => string.IsNullOrEmpty(Icao4) ? string.Empty : Icao4 + "00"
+	};
 
 	/// <summary>ICAO written into TSC/WAD. Pushback airports use two trailing spaces instead of 00.</summary>
 	public string FileIcao => Kind == AirportKind.Heliport || string.IsNullOrEmpty(Icao4)
@@ -250,16 +253,26 @@ public sealed class AirportEntry : ObservableEntity
 
 	public ObservableCollection<XrefObject> XrefObjects { get; } = [];
 
-	public string KindLabel => Kind == AirportKind.Heliport ? "Heliport" : "Pushback airport";
+	public string KindLabel => Kind switch
+	{
+		AirportKind.Heliport => "Heliport",
+		AirportKind.PoiObjects => "POI (objects only)",
+		_ => "Pushback airport"
+	};
+
+	public bool IsPoiObjects => Kind == AirportKind.PoiObjects;
 
 	public string ListSummary
 	{
 		get
 		{
 			var title = string.IsNullOrWhiteSpace(Name) ? KindLabel : Name;
-			var line = Kind == AirportKind.Heliport
-				? $"{TmeCode}  ·  {title}"
-				: $"{TmeCode}  ·  {title}  ·  {ParkingSlots.Count} pushback slot(s)";
+			var line = Kind switch
+			{
+				AirportKind.Heliport => $"{TmeCode}  ·  {title}",
+				AirportKind.PoiObjects => string.IsNullOrWhiteSpace(Name) ? KindLabel : $"{Name}  ·  {KindLabel}",
+				_ => $"{TmeCode}  ·  {title}  ·  {ParkingSlots.Count} pushback slot(s)"
+			};
 			if (HasTowerPosition && TowerHeightAgl != 0)
 			{
 				var height = TowerHeightAgl.ToString("0.###", CultureInfo.InvariantCulture);

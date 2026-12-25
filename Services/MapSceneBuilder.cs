@@ -49,27 +49,30 @@ public static class MapSceneBuilder
 		scene.Items.Add(new MapItem
 		{
 			Id = HelipadId,
-			Kind = "helipad",
-			Label = "Helipad",
+			Kind = airport.IsPoiObjects ? "tower" : "helipad",
+			Label = airport.IsPoiObjects ? "POI center" : "Helipad",
 			Lat = airport.HelipadLatitude,
 			Lon = airport.HelipadLongitude,
 			Heading = airport.HelipadHeading,
-			RadiusM = airport.EffectiveHelipadRadius
+			RadiusM = airport.IsPoiObjects ? 0 : airport.EffectiveHelipadRadius
 		});
 
 		if (!scene.AirportLocated)
 			return scene;
 
-		scene.Items.Add(new MapItem
+		if (!airport.IsPoiObjects)
 		{
-			Id = TowerId,
-			Kind = "tower",
-			Label = "Tower",
-			Lat = airport.TowerLatitude,
-			Lon = airport.TowerLongitude
-		});
+			scene.Items.Add(new MapItem
+			{
+				Id = TowerId,
+				Kind = "tower",
+				Label = "Tower",
+				Lat = airport.TowerLatitude,
+				Lon = airport.TowerLongitude
+			});
+		}
 
-		if (airport.Kind != AirportKind.Heliport)
+		if (airport.Kind == AirportKind.DummyPushback)
 		{
 			foreach (var slot in airport.ParkingSlots)
 			{
@@ -86,7 +89,7 @@ public static class MapSceneBuilder
 				});
 			}
 		}
-		else
+		else if (airport.Kind == AirportKind.Heliport)
 		{
 			scene.Items.Add(new MapItem
 			{

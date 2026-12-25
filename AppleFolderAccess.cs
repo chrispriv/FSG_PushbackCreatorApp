@@ -26,13 +26,42 @@ internal static class AppleFolderAccess
 		var tcs = new TaskCompletionSource<string?>();
 		var picker = new UIDocumentPickerViewController(new[] { UTTypes.Folder }, asCopy: false);
 		picker.AllowsMultipleSelection = false;
-		var del = new PickerDelegate(tcs);
+		var del = new PickerDelegate(tcs, exportCopy: false, fallbackName: null);
 		picker.Delegate = del;
 		_picker = picker;
 		_delegate = del;
 		presenter.PresentViewController(picker, true, null);
 		return tcs.Task;
 	}
+
+#if IOS
+	/// <summary>
+	/// iOS folder open-in-place often ignores Open. Export a copy instead:
+	/// the system writes the file into the folder the user confirms.
+	/// </summary>
+	public static async Task<string?> ExportAsync(string filePath)
+	{
+		var tcs = new TaskCompletionSource<string?>();
+		var fileName = Path.GetFileName(filePath);
+		await Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+		{
+			var presenter = Microsoft.Maui.ApplicationModel.Platform.GetCurrentUIViewController();
+			if (presenter is null)
+			{
+				tcs.TrySetResult(null);
+				return;
+			}
+
+			var picker = new UIDocumentPickerViewController(new[] { NSUrl.FromFilename(filePath) }, asCopy: true);
+			var del = new PickerDelegate(tcs, exportCopy: true, fallbackName: fileName);
+			picker.Delegate = del;
+			_picker = picker;
+			_delegate = del;
+			presenter.PresentViewController(picker, true, null);
+		});
+		return await tcs.Task;
+	}
+#endif
 
 	public static string WriteFile(string fileName, byte[] bytes)
 	{
@@ -133,12 +162,27 @@ internal static class AppleFolderAccess
 	sealed class PickerDelegate : UIDocumentPickerDelegate
 	{
 		readonly TaskCompletionSource<string?> _tcs;
+		readonly bool _exportCopy;
+		readonly string? _fallbackName;
 
-		public PickerDelegate(TaskCompletionSource<string?> tcs) => _tcs = tcs;
+		public PickerDelegate(TaskCompletionSource<string?> tcs, bool exportCopy, string? fallbackName)
+		{
+			_tcs = tcs;
+			_exportCopy = exportCopy;
+			_fallbackName = fallbackName;
+		}
 
 		public override void DidPickDocument(UIDocumentPickerViewController controller, NSUrl[] urls)
 		{
 			var url = urls is { Length: > 0 } ? urls[0] : null;
+			if (_exportCopy)
+			{
+				_picker = null;
+				_delegate = null;
+				_tcs.TrySetResult(url?.LastPathComponent ?? _fallbackName);
+				return;
+			}
+
 			_tcs.TrySetResult(Commit(url));
 		}
 

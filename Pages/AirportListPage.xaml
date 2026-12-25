@@ -35,13 +35,13 @@
             </VerticalStackLayout>
 
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                <Button Text="New airport" Clicked="OnNewAirport" />
+                <Button Text="Add airport/POI" Clicked="OnNewAirport" />
                 <Button Grid.Column="1" Text="Add TME (FSG)" Clicked="OnAddTme" />
                 <Button Grid.Column="2" Text="Add ZIP (FS4)" Clicked="OnAddZip" />
             </Grid>
 
             <Label x:Name="EmptyHintLabel"
-                   Text="No airports yet. Use New airport, or Add TME / Add ZIP to merge airports from another package."
+                   Text="No airports yet. Use Add airport/POI, or Add TME / Add ZIP to merge from another package."
                    Margin="0,8,0,0" />
 
             <VerticalStackLayout x:Name="AirportStack" Spacing="4">

@@ -12,14 +12,14 @@ On the home screen:
 | **Open TME (FSG)** | Load an existing FSG `.tme` (including packages this app did not create). |
 | **Open ZIP (FS4)** | Load an FS4 scenery zip (`package\airports\…`). |
 
-On Android, **Open** uses the system file picker. On **Windows** and **Mac**, **Export** asks for a **folder** (Downloads, Documents, …) and writes `{package}.tme` / `.zip` / `.kml` into it (replace if that name already exists).
+On Android, **Open** uses the system file picker. On **Windows** and **Mac**, **Export** asks for a **folder** (Downloads, Documents, …) and writes `{package}.tme` / `.zip` / `.kml` into it (replace if that name already exists). On **iOS**, **Export** opens the Files save sheet: choose the folder, then confirm, and the app places a copy of the file there.
 
 ## 2. Project (airport list)
 
 This is the second screen.
 
 1. Set **Project package name** — this becomes the first folder inside the TME/ZIP. Use letters, digits, and underscores; keep it stable if you already copied files into the sim.
-2. **New airport** — choose **Pushback airport (ICAO + 00)** or **Heliport (4-character code)**.
+2. **Add airport/POI** — choose **Pushback airport (ICAO + 00)**, **Heliport (4-character code)**, or **POI (objects only)**. A POI has a name and a center on the map, then at least one catalog object. It writes only `poi/{grid}_{name}/`.
 3. **Add TME (FSG)** / **Add ZIP (FS4)** — merge more airports into **this** project. Airports with a TME code that is already in the list are skipped. The package name is not replaced.
 4. **Edit** / **Delete** — change or remove one airport.
 5. **Sort A–Z** — order the list by ICAO (TME code). Open, add, and new airports keep their current order until you press this.

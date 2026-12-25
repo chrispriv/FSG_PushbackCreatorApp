@@ -21,6 +21,7 @@ Aerofly already has parking at many airports. This app writes **additional** dum
 
 - **Pushback slots** next to an existing FSG/FS4 airport (folder/file names `ICAO` + `00`, for example `EPWA00`)
 - **Standalone heliports** with a 4-character code (official ICAO or a private code such as `CH99`)
+- **POI (objects only)** folders named `{grid}_{name}`, with a map center and catalog objects, and no airport TSC
 
 Each place needs a **helipad** (radius is editable, default **20** in TSC/WAD). Without that helipad, FSG will not show the extra parking.
 
@@ -128,7 +129,7 @@ These details matter if you compare files with other Aerofly tools.
 - **Sort A–Z** on a pushback airport orders parking slots by name. New slots stay at the end until you sort again.
 - **Export KML** does not count as “project exported”; **Quit project** still warns until you export TME or ZIP.
 - On Android, export writes to **Downloads** and **replaces** a file with the same name (no `name (1).tme` from the project package name).
-- On **Windows** and **Mac** (and iOS), export opens a **folder** picker. Choose Downloads or Documents; the TME/ZIP/KML is written as `{package}{extension}`. If that file already exists, Windows asks before replacing. Mac uses a security-scoped bookmark (same approach as TgiModelTransformer).
+- On **Windows** and **Mac**, export opens a **folder** picker. Choose Downloads or Documents; the TME/ZIP/KML is written as `{package}{extension}`. If that file already exists, Windows asks before replacing. Mac uses a security-scoped bookmark (same approach as TgiModelTransformer). On **iOS**, export opens the Files save sheet and places a copy of `{package}{extension}` in the folder you confirm.
 - WAD conversion (CalcES RAD, west/south negative):
   - Longitude: `65536 × (0.5 + 0.5 × lon / 180)`
   - Latitude: `65536 × (0.5 + 0.5 × (tan(2.3311223704144 × lat / 180) / 2.3311223704144))` with `tan` in radians

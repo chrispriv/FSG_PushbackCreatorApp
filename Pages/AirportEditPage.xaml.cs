@@ -151,21 +151,33 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		_selectedId = MapSceneBuilder.HelipadId;
 		_selectedParkingId = null;
 		_selectedXrefId = null;
-		KindLabel.Text = _airport.Kind == AirportKind.Heliport
-			? "Heliport"
-			: "Pushback airport";
+		KindLabel.Text = _airport.KindLabel;
 		var isHeliport = _airport.Kind == AirportKind.Heliport;
+		var isPoi = _airport.IsPoiObjects;
 		HeliportObjectsSection.IsVisible = isHeliport;
-		NameCaptionLabel.Text = _airport.Kind == AirportKind.Heliport
-			? "Optional"
-			: "Airport name (shown in map)";
+		IcaoBlock.IsVisible = !isPoi;
+		Grid.SetColumn(NameBlock, isPoi ? 0 : 1);
+		Grid.SetColumnSpan(NameBlock, isPoi ? 2 : 1);
+		NameCaptionLabel.Text = isPoi
+			? "POI name"
+			: isHeliport
+				? "Optional"
+				: "Airport name (shown in map)";
+		NameEntry.Placeholder = isPoi ? "e.g. hangar_west" : "Optional. Empty uses the TME code.";
+		HelipadPositionCaption.Text = isPoi
+			? "POI center (tap map, drag, or paste decimal)"
+			: "Helipad position (tap map, drag, or paste decimal)";
+		HelipadRadiusCaption.IsVisible = !isPoi;
+		HelipadRadiusEntry.IsVisible = !isPoi;
+		HelipadHeadingCaption.IsVisible = !isPoi;
+		HelipadHeadingEntry.IsVisible = !isPoi;
 		IcaoEntry.Text = _airport.Icao4;
 		UpdateTmeCodeLabel();
 		NameEntry.Text = _airport.Name;
 		HelipadPositionEntry.Text = GeoCoordinateParser.Format(_airport.HelipadLatitude, _airport.HelipadLongitude);
 		HelipadRadiusEntry.Text = _airport.EffectiveHelipadRadius.ToString("0.###", CultureInfo.InvariantCulture);
 		HelipadHeadingEntry.Text = _airport.HelipadHeading.ToString("0.###", CultureInfo.InvariantCulture);
-		var isPushback = _airport.Kind != AirportKind.Heliport;
+		var isPushback = _airport.Kind == AirportKind.DummyPushback;
 		TowerPositionEntry.Text = GeoCoordinateParser.Format(_airport.TowerLatitude, _airport.TowerLongitude);
 		TowerHeightEntry.Text = _airport.TowerHeightAgl.ToString("0.###", CultureInfo.InvariantCulture);
 		WindsockPositionEntry.Text = isPushback
@@ -199,6 +211,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 		var located = HasAirportLocation();
 		var isHeliport = _airport.Kind == AirportKind.Heliport;
+		var isPoi = _airport.IsPoiObjects;
 		SearchPanel.IsVisible = !located;
 		if (located)
 		{
@@ -206,15 +219,17 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			SearchList.SelectedItem = null;
 		}
 		else
-			SearchStatusLabel.Text = "No helipad yet. Search for the airport, then tap the map to set the airport location.";
+			SearchStatusLabel.Text = isPoi
+				? "No POI center yet. Search for the place, then tap the map to set the POI center."
+				: "No helipad yet. Search for the airport, then tap the map to set the airport location.";
 
 		ObjectToolbar.IsVisible = located;
-		AddParkingButton.IsVisible = !isHeliport;
-		AddParkingButton.IsEnabled = !isHeliport && located;
+		AddParkingButton.IsVisible = !isHeliport && !isPoi;
+		AddParkingButton.IsEnabled = !isHeliport && !isPoi && located;
 		AddObjectButton.IsEnabled = located;
 		SortButton.IsEnabled = located;
 		ObjectToolbar.ColumnDefinitions.Clear();
-		if (isHeliport)
+		if (isHeliport || isPoi)
 		{
 			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(0)));
 			ObjectToolbar.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
@@ -229,10 +244,14 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 		UpdateFilterButton();
 		ParkingHintLabel.Text = !located
-			? "Place the helipad (airport location) first. Other objects stay unavailable until then."
-			: isHeliport
-				? "Add object places a catalog XREF. Drag the footprint. Drag the diamond to set heading (0 = north)."
-				: "Add parking or objects, then drag them on the map. Drag the diamond on the arrow to set heading.";
+			? isPoi
+				? "Place the POI center first. Objects stay unavailable until then."
+				: "Place the helipad (airport location) first. Other objects stay unavailable until then."
+			: isPoi
+				? "Add object places a catalog XREF. The folder name uses the POI center and the POI name."
+				: isHeliport
+					? "Add object places a catalog XREF. Drag the footprint. Drag the diamond to set heading (0 = north)."
+					: "Add parking or objects, then drag them on the map. Drag the diamond on the arrow to set heading.";
 	}
 
 	void RefreshObjectList()
@@ -247,11 +266,11 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			new()
 			{
 				Id = MapSceneBuilder.HelipadId,
-				Title = TitleFor("Helipad", _airport.HelipadLatitude is not null),
+				Title = TitleFor(_airport.IsPoiObjects ? "POI center" : "Helipad", _airport.HelipadLatitude is not null),
 				Group = "airport"
 			}
 		};
-		if (HasAirportLocation())
+		if (HasAirportLocation() && !_airport.IsPoiObjects)
 		{
 			rows.Add(new MapObjectRow
 			{
@@ -259,7 +278,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 				Title = TitleFor("Tower", _airport.HasTowerPosition),
 				Group = "airport"
 			});
-			if (_airport.Kind != AirportKind.Heliport)
+			if (_airport.Kind == AirportKind.DummyPushback)
 			{
 				foreach (var slot in _airport.ParkingSlots)
 				{
@@ -271,7 +290,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 					});
 				}
 			}
-			else
+			else if (_airport.Kind == AirportKind.Heliport)
 			{
 				rows.Add(new MapObjectRow
 				{
@@ -280,7 +299,10 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 					Group = "airport"
 				});
 			}
+		}
 
+		if (HasAirportLocation())
+		{
 			foreach (var xref in _airport.XrefObjects)
 			{
 				rows.Add(new MapObjectRow
@@ -884,6 +906,9 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 		ApplyLooseFields();
 
+		if (_airport.IsPoiObjects)
+			return TryApplyPoiFields(out error);
+
 		var icao = IcaoEntry.Text ?? string.Empty;
 		if (!ProjectValidator.IsIcao4(icao))
 		{
@@ -1054,6 +1079,61 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		return true;
 	}
 
+	bool TryApplyPoiFields(out string? error)
+	{
+		error = null;
+		if (_airport is null)
+		{
+			error = "POI is missing.";
+			return false;
+		}
+
+		var name = ProjectValidator.NormalizePoiName(NameEntry.Text);
+		if (name is null)
+		{
+			error = "Enter a POI name with letters, digits, underscore, or hyphen. It must not start with pca_.";
+			return false;
+		}
+
+		var positionText = HelipadPositionEntry.Text;
+		if (string.IsNullOrWhiteSpace(positionText) ||
+		    !GeoCoordinateParser.TryParse(positionText, out var lat, out var lon))
+		{
+			error = "POI center is required. Search OSM or tap the map, or paste decimal lat, lon.";
+			return false;
+		}
+
+		if (!_airport.XrefObjects.Any(o => o.HasPosition))
+		{
+			error = "Add at least one object and tap the map to place it.";
+			return false;
+		}
+
+		foreach (var xref in _airport.XrefObjects)
+		{
+			if (string.IsNullOrWhiteSpace(xref.Name) || !xref.HasPosition || xref.Scale <= 0)
+			{
+				error = $"Object '{xref.Name}' needs a catalog name, a position, and a scale greater than 0.";
+				return false;
+			}
+		}
+
+		var previousName = _airport.Name;
+		_airport.Name = name;
+		var duplicate = ProjectValidator.DuplicateCode(ProjectSession.Current, _airport);
+		if (duplicate is not null)
+		{
+			_airport.Name = previousName;
+			error = duplicate;
+			return false;
+		}
+
+		HelipadPositionEntry.Text = GeoCoordinateParser.Format(lat, lon);
+		_airport.HelipadLatitude = lat;
+		_airport.HelipadLongitude = lon;
+		return true;
+	}
+
 	static bool TryParseOptionalPosition(
 		Entry entry,
 		string invalidMessage,
@@ -1202,7 +1282,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			.OrderBy(s => XrefCatalog.SortKey(s.Library, s.Name), StringComparer.OrdinalIgnoreCase)
 			.ThenBy(s => s.Id)
 			.ToList();
-		var parkingSame = _airport.Kind == AirportKind.Heliport ||
+		var parkingSame = _airport.Kind != AirportKind.DummyPushback ||
 		                  _airport.ParkingSlots.Select(s => s.Id).SequenceEqual(slots.Select(s => s.Id));
 		var objectsSame = _airport.XrefObjects.Select(s => s.Id).SequenceEqual(objects.Select(s => s.Id));
 		if (_airport.ParkingSlots.Count == 0 && _airport.XrefObjects.Count == 0)
@@ -1224,7 +1304,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			    "Cancel"))
 			return;
 
-		if (_airport.Kind != AirportKind.Heliport)
+		if (_airport.Kind == AirportKind.DummyPushback)
 		{
 			_airport.ParkingSlots.Clear();
 			foreach (var slot in slots)
@@ -1244,7 +1324,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	{
 		if (_airport is null)
 			return;
-		if (_airport.Kind == AirportKind.Heliport)
+		if (_airport.Kind != AirportKind.DummyPushback)
 			return;
 		if (!HasAirportLocation())
 		{
@@ -1292,13 +1372,59 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 	{
 		if (_airport is null || !HasAirportLocation())
 		{
-			await DisplayAlert("Airport", "Place the helipad (airport location) first.", "OK");
+			await DisplayAlert(
+				"Airport",
+				_airport?.IsPoiObjects == true
+					? "Place the POI center first."
+					: "Place the helipad (airport location) first.",
+				"OK");
 			return;
 		}
 
 		ApplyLooseFields();
 		XrefPickRequest.Begin(null, _airport.AirportHeight);
 		await Shell.Current.GoToAsync("xref");
+	}
+
+	void OnDuplicateObject(object? sender, EventArgs e)
+	{
+		if (_airport is null || _selectedXrefId is not { } id)
+			return;
+		var source = _airport.XrefObjects.FirstOrDefault(s => s.Id == id);
+		if (source is null)
+			return;
+
+		ApplyLooseFields();
+		var copy = new XrefObject
+		{
+			IsNew = true,
+			Library = source.Library,
+			Name = source.Name,
+			Heading = source.Heading,
+			Scale = source.Scale,
+			HeightOffset = source.HeightOffset
+		};
+		if (source.Latitude is { } lat && source.Longitude is { } lon)
+		{
+			var spec = XrefCatalog.Find(source.Library, source.Name);
+			var metres = Math.Max(8, (spec?.SizeX ?? XrefCatalog.FallbackSizeM) * source.EffectiveScale);
+			var heading = source.Heading * Math.PI / 180.0;
+			var north = metres * Math.Cos(heading);
+			var east = metres * Math.Sin(heading);
+			copy.Latitude = lat + north / 111320.0;
+			var cosLat = Math.Cos(lat * Math.PI / 180.0);
+			copy.Longitude = lon + east / (111320.0 * (Math.Abs(cosLat) < 0.01 ? 0.01 : cosLat));
+		}
+
+		_airport.XrefObjects.Add(copy);
+		_selectedId = MapSceneBuilder.XrefId(copy.Id);
+		_selectedXrefId = copy.Id;
+		_airport.NotifyListSummary();
+		RevealIfFilteredOut(_selectedId);
+		_highlightOnMap = true;
+		ShowInspector();
+		RefreshObjectList();
+		_ = PushSceneAsync(fit: false);
 	}
 
 	async void OnChangeObject(object? sender, EventArgs e)

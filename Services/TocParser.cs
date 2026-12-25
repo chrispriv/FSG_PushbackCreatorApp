@@ -27,7 +27,7 @@ public static class TocParser
 
 			height = airport.FromTocHeight(height);
 			var xrefName = name.Groups[1].Value;
-			if (IsTowerDummyXref(xrefName))
+			if (IsTowerDummyXref(xrefName) && airport.Kind != AirportKind.PoiObjects)
 			{
 				if (!airport.HasTowerPosition)
 				{
@@ -37,10 +37,9 @@ public static class TocParser
 
 				airport.TowerHeightAgl = height;
 			}
-			else if (xrefName.Equals(TocWriter.WindsockXrefName, StringComparison.OrdinalIgnoreCase))
+			else if (xrefName.Equals(TocWriter.WindsockXrefName, StringComparison.OrdinalIgnoreCase) &&
+			         airport.Kind == AirportKind.Heliport)
 			{
-				if (airport.Kind != AirportKind.Heliport)
-					continue;
 				airport.WindsockLongitude = lon;
 				airport.WindsockLatitude = lat;
 				airport.WindsockHeightOffset = height;
@@ -49,10 +48,9 @@ public static class TocParser
 				if (TryNumber(ScaleField.Match(body).Groups[1].Value, out var scale) && scale > 0)
 					airport.WindsockScale = scale;
 			}
-			else if (xrefName.Equals(TocWriter.DummyHelipadXrefName, StringComparison.OrdinalIgnoreCase))
+			else if (xrefName.Equals(TocWriter.DummyHelipadXrefName, StringComparison.OrdinalIgnoreCase) &&
+			         airport.Kind == AirportKind.Heliport)
 			{
-				if (airport.Kind != AirportKind.Heliport)
-					continue;
 				airport.DummyHelipadEnabled = true;
 				airport.HelipadHeightOffset = height - AirportEntry.DummyHelipadHeightAgl;
 			}

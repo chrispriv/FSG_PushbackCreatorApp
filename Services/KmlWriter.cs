@@ -55,12 +55,17 @@ public static class KmlWriter
 
 		if (airport.HelipadLatitude is { } hlat && airport.HelipadLongitude is { } hlon)
 		{
-			children.Add(Placemark(
-				"Helipad H01",
-				$"ICAO {airport.Icao4}\nTME {airport.TmeCode}\nHeading {FormatNumber(airport.HelipadHeading)} deg\nRadius {FormatNumber(airport.EffectiveHelipadRadius)} m" +
-				(airport.HasDummyHelipad ? "\nHelipad object on" : string.Empty),
-				hlon,
-				hlat));
+			if (airport.IsPoiObjects)
+				children.Add(Placemark("POI center", airport.Name, hlon, hlat));
+			else
+			{
+				children.Add(Placemark(
+					"Helipad H01",
+					$"ICAO {airport.Icao4}\nTME {airport.TmeCode}\nHeading {FormatNumber(airport.HelipadHeading)} deg\nRadius {FormatNumber(airport.EffectiveHelipadRadius)} m" +
+					(airport.HasDummyHelipad ? "\nHelipad object on" : string.Empty),
+					hlon,
+					hlat));
+			}
 		}
 
 		if (airport.HasWindsock)

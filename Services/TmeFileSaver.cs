@@ -72,7 +72,23 @@ public static class TmeFileSaver
 			await global::FSG_PushbackCreator.AndroidDocumentPicker.WriteUriAsync(picked.Value.Uri, bytes);
 			return picked.Value.DisplayName;
 		}
-#elif MACCATALYST || IOS
+#elif IOS
+		_ = fileTypeName;
+		var iosPackage = suggested;
+		var iosBytes = build(iosPackage);
+		var tempDir = Path.Combine(FileSystem.CacheDirectory, "export");
+		Directory.CreateDirectory(tempDir);
+		var tempPath = Path.Combine(tempDir, suggestedFile);
+		await File.WriteAllBytesAsync(tempPath, iosBytes);
+		try
+		{
+			return await global::FSG_PushbackCreator.AppleFolderAccess.ExportAsync(tempPath);
+		}
+		finally
+		{
+			try { File.Delete(tempPath); } catch { }
+		}
+#elif MACCATALYST
 		_ = fileTypeName;
 		var picked = await global::FSG_PushbackCreator.AppleFolderAccess.PickAsync();
 		if (picked is null)

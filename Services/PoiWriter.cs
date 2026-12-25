@@ -24,7 +24,42 @@ public static class PoiWriter
 		if (airport.HelipadLatitude is not { } lat || airport.HelipadLongitude is not { } lon)
 			throw new InvalidOperationException($"{airport.TmeCode} POI needs the helipad position.");
 
+		if (airport.IsPoiObjects)
+			return $"{GridToken(lat, lon)}_{airport.Name.Trim()}";
+
 		return $"{GridToken(lat, lon)}_{NameMarker}{airport.FolderName}";
+	}
+
+	public static string FileStem(AirportEntry airport) =>
+		airport.IsPoiObjects ? airport.Name.Trim() : airport.FolderName;
+
+	public static bool TryParseFolder(string folder, out string grid, out string name)
+	{
+		grid = string.Empty;
+		name = string.Empty;
+		if (folder.Length < 13 || folder[11] != '_')
+			return false;
+		grid = folder[..11];
+		name = folder[12..];
+		return name.Length > 0 && TryGridCenter(grid, out _, out _);
+	}
+
+	public static bool TryGridCenter(string grid, out double latitude, out double longitude)
+	{
+		latitude = 0;
+		longitude = 0;
+		if (grid.Length != 11)
+			return false;
+		var lonSign = grid[0] is 'e' or 'E' ? 1 : grid[0] is 'w' or 'W' ? -1 : 0;
+		var latSign = grid[6] is 'n' or 'N' ? 1 : grid[6] is 's' or 'S' ? -1 : 0;
+		if (lonSign == 0 || latSign == 0)
+			return false;
+		if (!int.TryParse(grid.AsSpan(1, 5), out var lonCenti) ||
+		    !int.TryParse(grid.AsSpan(7, 4), out var latCenti))
+			return false;
+		longitude = lonSign * lonCenti / 100.0;
+		latitude = latSign * latCenti / 100.0;
+		return true;
 	}
 
 	public static string GridToken(double latitude, double longitude)
@@ -46,7 +81,7 @@ public static class PoiWriter
 			throw new InvalidOperationException($"{airport.TmeCode} does not need a POI.");
 
 		var folder = FolderName(airport);
-		var stem = airport.FolderName;
+		var stem = FileStem(airport);
 		var ttx = etc2Texture ? AnchorResourceTtxEtc2 : AnchorResourceTtxDxt1;
 		return
 		[
@@ -77,6 +112,12 @@ public static class PoiWriter
 		Line(sb, airport.UsesAbsoluteObjectHeight
 			? "        <[bool][autoheight][false]>"
 			: "        <[bool][autoheight][true]>");
+		if (airport.IsPoiObjects && airport.AirportHeight is { } poiHeight)
+		{
+			var heightText = poiHeight.ToString("0.###", CultureInfo.InvariantCulture);
+			Line(sb, $"        //<[float64][height][{heightText}]>");
+		}
+
 		Line(sb, $"        <[string8u][cultivation][{stem}]>");
 		Line(sb, "        <[list_tmsimulator_scenery_object][objects][]");
 		Line(sb, "            <[tmsimulator_scenery_object][element][0]");

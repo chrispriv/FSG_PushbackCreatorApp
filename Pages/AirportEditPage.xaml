@@ -138,18 +138,21 @@
                     </CollectionView>
 
                     <VerticalStackLayout x:Name="HelipadInspector" Spacing="0">
-                        <Label Text="Helipad position (tap map, drag, or paste decimal)"
+                        <Label x:Name="HelipadPositionCaption"
+                               Text="Helipad position (tap map, drag, or paste decimal)"
                                Style="{StaticResource FieldCaption}" />
                         <Entry x:Name="HelipadPositionEntry"
                                Placeholder="40.4675, 50.0539"
                                Keyboard="Text"
                                Unfocused="OnHelipadFieldsChanged" />
-                        <Label Text="Helipad radius m, default 20"
+                        <Label x:Name="HelipadRadiusCaption"
+                               Text="Helipad radius m, default 20"
                                Style="{StaticResource FieldCaption}" />
                         <Entry x:Name="HelipadRadiusEntry"
                                Keyboard="Numeric"
                                Unfocused="OnHelipadFieldsChanged" />
-                        <Label Text="Helipad heading (deg), default 0"
+                        <Label x:Name="HelipadHeadingCaption"
+                               Text="Helipad heading (deg), default 0"
                                Style="{StaticResource FieldCaption}" />
                         <Entry x:Name="HelipadHeadingEntry"
                                Keyboard="Numeric"
@@ -251,9 +254,17 @@
                                 <Label x:Name="XrefLibraryLabel" FontSize="12" TextColor="{StaticResource TextDim}" />
                             </VerticalStackLayout>
                         </Grid>
-                        <Button Text="Change object"
-                                Style="{StaticResource QuietButton}"
-                                Clicked="OnChangeObject" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="Change object"
+                                    Style="{StaticResource QuietButton}"
+                                    Padding="4,8"
+                                    Clicked="OnChangeObject" />
+                            <Button Grid.Column="1"
+                                    Text="Duplicate object"
+                                    Style="{StaticResource QuietButton}"
+                                    Padding="4,8"
+                                    Clicked="OnDuplicateObject" />
+                        </Grid>
                         <Label Text="Object position (tap map, drag, or paste decimal)"
                                Style="{StaticResource FieldCaption}" />
                         <Entry x:Name="XrefPositionEntry"

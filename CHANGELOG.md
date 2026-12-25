@@ -11,7 +11,13 @@ Android versionCode **300**.
 - Place catalog **XREF objects** on the airport map (seven Aerofly libraries, 910 objects). **New object** opens a category and thumbnail picker. The footprint uses each object's horizontal size and center. One POI `.toc` per airport holds the placed objects together with the existing windsock, tower dummy, and helipad object.
 - List filters **All**, **Airport**, and **Objects**, plus a name filter, open from **Filter on** next to Save. **Filter off** clears them. A map edit of a hidden row clears the filter.
 - **Sort A–Z** orders parking by name and catalog objects by type then name (`Aircraft-name`). The inspector and the picker show size as width × depth × height.
+- **Duplicate object** copies the selected catalog object, including type, heading, scale, and height, and places the copy one object length ahead. **Add airport/POI** replaces **New airport**.
+- **POI (objects only)** is a third place type. It writes only a POI folder named from the center grid and the POI name. The center is placed on the map. At least one object is required. A reference height is stored in the TSL as a commented `//<[float64][height][…]>` line. On import, a POI whose name matches an airport in the same package stays with that airport.
 - Optional **airport height** on Choose object. Empty or 0 keeps terrain autoheight. Any other value, including a negative elevation, is the absolute reference for every TOC object (catalog objects, tower dummy, windsock, and helipad object). Export then writes TSC `[float64][height]` and adds that reference to each TOC height. The POI anchor sits 1 m below that reference, and the TSL uses `[autoheight][false]` and `[autoheight_override][0]`. A TME or ZIP without `[height]` still imports as relative offsets. **Change object** opens the object's library.
+
+### Fixed
+
+- **iOS export:** saving a TME, ZIP, or KML no longer depends on the folder picker, whose **Open** button can do nothing on a physical iPad. Export now uses the Files save sheet and writes a copy of the file into the chosen folder.
 
 ## [2.0.2] — 2026-11-30
 

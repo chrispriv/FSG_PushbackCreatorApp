@@ -77,17 +77,20 @@ public partial class AirportListPage : ContentPage, IShellBackHandler
 	async void OnNewAirport(object? sender, EventArgs e)
 	{
 		var choice = await DisplayActionSheet(
-			"New airport",
+			"Add airport/POI",
 			"Cancel",
 			null,
 			"Pushback airport (ICAO + 00)",
-			"Heliport (4-character code)");
+			"Heliport (4-character code)",
+			"POI (objects only)");
 
 		AirportKind kind;
 		if (choice == "Pushback airport (ICAO + 00)")
 			kind = AirportKind.DummyPushback;
 		else if (choice == "Heliport (4-character code)")
 			kind = AirportKind.Heliport;
+		else if (choice == "POI (objects only)")
+			kind = AirportKind.PoiObjects;
 		else
 			return;
 
@@ -135,7 +138,7 @@ public partial class AirportListPage : ContentPage, IShellBackHandler
 			var dup = skippedExisting == 0
 				? string.Empty
 				: $" {skippedExisting} airport(s) already in this project were skipped.";
-			await DisplayAlert(title, $"Added {added} airport(s).{dup}{other}", "OK");
+			await DisplayAlert(title, $"Added {added} airport/poi(s).{dup}{other}", "OK");
 		}
 		catch (Exception ex)
 		{
@@ -277,7 +280,15 @@ public partial class AirportListPage : ContentPage, IShellBackHandler
 	{
 		foreach (var airport in ProjectSession.Current.Airports)
 		{
-			if (!ProjectValidator.IsIcao4(airport.Icao4))
+			if (airport.IsPoiObjects)
+			{
+				if (ProjectValidator.NormalizePoiName(airport.Name) is null)
+				{
+					await DisplayAlert(title, "Every POI needs a name.", "OK");
+					return false;
+				}
+			}
+			else if (!ProjectValidator.IsIcao4(airport.Icao4))
 			{
 				await DisplayAlert(title, "Every airport needs a 4-character code.", "OK");
 				return false;
@@ -294,8 +305,16 @@ public partial class AirportListPage : ContentPage, IShellBackHandler
 			{
 				await DisplayAlert(
 					title,
-					$"{airport.TmeCode} needs a helipad position (also used as the dummy pushback airport position).",
+					airport.IsPoiObjects
+						? $"{airport.TmeCode} needs POI center coordinates."
+						: $"{airport.TmeCode} needs a helipad position (also used as the dummy pushback airport position).",
 					"OK");
+				return false;
+			}
+
+			if (airport.IsPoiObjects && !airport.XrefObjects.Any(o => o.HasPosition))
+			{
+				await DisplayAlert(title, $"{airport.TmeCode} needs at least one placed object.", "OK");
 				return false;
 			}
 

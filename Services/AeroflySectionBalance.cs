@@ -12,7 +12,7 @@ static class AeroflySectionBalance
 		foreach (var raw in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
 		{
 			var line = raw.Trim();
-			if (line.Length == 0)
+			if (line.Length == 0 || line.StartsWith("//", StringComparison.Ordinal))
 				continue;
 
 			if (line == ">")
