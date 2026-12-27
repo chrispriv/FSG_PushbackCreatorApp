@@ -23,7 +23,7 @@
 		<!-- Versions (PackageVersion must be the same for every TFM or restore fails with NU1105.) -->
 		<Version>3.0.0-dev</Version>
 		<PackageVersion>3.0.0-dev</PackageVersion>
-		<ApplicationDisplayVersion>3.0.0-dev</ApplicationDisplayVersion>
+		<ApplicationDisplayVersion>3.0.0</ApplicationDisplayVersion>
 		<ApplicationVersion>300</ApplicationVersion>
 
 		<!-- Sideload APK (Release): ARM64 + x64. Do not include android-arm: Android 16 / 16 KB-page devices (Honor MagicOS 10) refuse a fat APK that also contains 32-bit libs. Debug leaves the RID to Visual Studio so the emulator gets a small x64 build. -->

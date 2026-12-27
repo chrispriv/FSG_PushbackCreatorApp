@@ -9,6 +9,7 @@ public sealed class XrefObject : ObservableEntity
 	double _heading;
 	double _scale = DefaultScale;
 	double _heightOffset;
+	int _sequence = -1;
 
 	public const double DefaultScale = 1;
 
@@ -59,6 +60,16 @@ public sealed class XrefObject : ObservableEntity
 	{
 		get => _heightOffset;
 		set => Set(ref _heightOffset, value);
+	}
+
+	/// <summary>
+	/// Stable order key. Read from the TOC [element] number, then kept across sort.
+	/// −1 means the number is not assigned yet. Export writes a new continuous TOC index.
+	/// </summary>
+	public int Sequence
+	{
+		get => _sequence;
+		set => Set(ref _sequence, value);
 	}
 
 	public bool HasPosition => Latitude is not null && Longitude is not null;

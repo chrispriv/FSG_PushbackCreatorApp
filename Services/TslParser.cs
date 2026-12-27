@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace FSG_PushbackCreator.Services;
 
-/// <summary>Reads the POI anchor and the commented airport-height reference from a TSL.</summary>
+/// <summary>Reads the POI anchor and the commented object-height reference from a TSL.</summary>
 public static class TslParser
 {
 	static readonly Regex HeightComment = new(

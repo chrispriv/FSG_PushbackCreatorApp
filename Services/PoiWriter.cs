@@ -112,9 +112,9 @@ public static class PoiWriter
 		Line(sb, airport.UsesAbsoluteObjectHeight
 			? "        <[bool][autoheight][false]>"
 			: "        <[bool][autoheight][true]>");
-		if (airport.IsPoiObjects && airport.AirportHeight is { } poiHeight)
+		if (airport.AirportHeight is { } referenceHeight)
 		{
-			var heightText = poiHeight.ToString("0.###", CultureInfo.InvariantCulture);
+			var heightText = referenceHeight.ToString("0.###", CultureInfo.InvariantCulture);
 			Line(sb, $"        //<[float64][height][{heightText}]>");
 		}
 
@@ -163,6 +163,8 @@ public static class PoiWriter
 		    !relativeTsl.Contains("[autoheight_override][-1]", StringComparison.Ordinal) ||
 		    !absoluteTsl.Contains("[autoheight][false]", StringComparison.Ordinal) ||
 		    !absoluteTsl.Contains("[autoheight_override][0]", StringComparison.Ordinal) ||
+		    !absoluteTsl.Contains("//<[float64][height][100]>", StringComparison.Ordinal) ||
+		    relativeTsl.Contains("[height]", StringComparison.Ordinal) ||
 		    !absoluteToc.Contains("7 46 39.5", StringComparison.Ordinal) ||
 		    !relativeTsl.Contains("7 46 -1.0", StringComparison.Ordinal) ||
 		    !absoluteTsl.Contains("7 46 99.0", StringComparison.Ordinal))

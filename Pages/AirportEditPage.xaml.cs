@@ -1280,6 +1280,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 				.ToList();
 		var objects = _airport.XrefObjects
 			.OrderBy(s => XrefCatalog.SortKey(s.Library, s.Name), StringComparer.OrdinalIgnoreCase)
+			.ThenBy(s => s.Sequence)
 			.ThenBy(s => s.Id)
 			.ToList();
 		var parkingSame = _airport.Kind != AirportKind.DummyPushback ||
@@ -1299,7 +1300,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 
 		if (!await DisplayAlert(
 			    "Sort A–Z",
-			    "Sort parking by name, and objects by type then name (Aircraft-name)? Helipad and tower stay at the top. The order is kept for the next export.",
+			    "Sort parking by name, and objects by type then name (Aircraft-name)? Objects with the same type and name keep their creation order. Helipad and tower stay at the top. The order is kept for the next export.",
 			    "Sort",
 			    "Cancel"))
 			return;
@@ -1402,9 +1403,16 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			Name = source.Name,
 			Heading = source.Heading,
 			Scale = source.Scale,
-			HeightOffset = source.HeightOffset
+			HeightOffset = source.HeightOffset,
+			Sequence = _airport.NextXrefSequence()
 		};
-		if (source.Latitude is { } lat && source.Longitude is { } lon)
+		if (TryChainDuplicate(source, out var chainLat, out var chainLon, out var chainHeading))
+		{
+			copy.Latitude = chainLat;
+			copy.Longitude = chainLon;
+			copy.Heading = chainHeading;
+		}
+		else if (source.Latitude is { } lat && source.Longitude is { } lon)
 		{
 			var spec = XrefCatalog.Find(source.Library, source.Name);
 			var metres = Math.Max(8, (spec?.SizeX ?? XrefCatalog.FallbackSizeM) * source.EffectiveScale);
@@ -1426,6 +1434,32 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		RefreshObjectList();
 		_ = PushSceneAsync(fit: false);
 	}
+
+	bool TryChainDuplicate(XrefObject source, out double latitude, out double longitude, out double heading)
+	{
+		latitude = 0;
+		longitude = 0;
+		heading = source.Heading;
+		if (_airport is null || _airport.XrefObjects.Count < 2)
+			return false;
+
+		var last = _airport.XrefObjects[^1];
+		var previous = _airport.XrefObjects[^2];
+		if (!SameObjectType(last, source) || !SameObjectType(previous, source))
+			return false;
+		if (last.Latitude is not { } lastLat || last.Longitude is not { } lastLon ||
+		    previous.Latitude is not { } previousLat || previous.Longitude is not { } previousLon)
+			return false;
+
+		latitude = lastLat + (lastLat - previousLat);
+		longitude = lastLon + (lastLon - previousLon);
+		heading = WadCoordinateConverter.NormalizeHeading(last.Heading + (last.Heading - previous.Heading));
+		return true;
+	}
+
+	static bool SameObjectType(XrefObject left, XrefObject right) =>
+		left.Library.Equals(right.Library, StringComparison.OrdinalIgnoreCase) &&
+		left.Name.Equals(right.Name, StringComparison.OrdinalIgnoreCase);
 
 	async void OnChangeObject(object? sender, EventArgs e)
 	{
@@ -1557,7 +1591,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			{
 				IsNew = true,
 				Library = library,
-				Name = name
+				Name = name,
+				Sequence = _airport.NextXrefSequence()
 			};
 			_airport.XrefObjects.Add(created);
 			_selectedId = MapSceneBuilder.XrefId(created.Id);
@@ -1611,10 +1646,11 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		double? Longitude,
 		double Heading,
 		double Scale,
-		double HeightOffset)
+		double HeightOffset,
+		int Sequence)
 	{
 		public static XrefSnap Capture(XrefObject xref) =>
-			new(xref.Id, xref.Library, xref.Name, xref.Latitude, xref.Longitude, xref.Heading, xref.Scale, xref.HeightOffset);
+			new(xref.Id, xref.Library, xref.Name, xref.Latitude, xref.Longitude, xref.Heading, xref.Scale, xref.HeightOffset, xref.Sequence);
 
 		public void Restore(XrefObject xref)
 		{
@@ -1625,6 +1661,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			xref.Heading = Heading;
 			xref.Scale = Scale;
 			xref.HeightOffset = HeightOffset;
+			xref.Sequence = Sequence;
 			xref.IsNew = false;
 			xref.NotifyListSummary();
 		}
@@ -1637,7 +1674,8 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			Longitude == xref.Longitude &&
 			Heading == xref.Heading &&
 			Scale == xref.Scale &&
-			HeightOffset == xref.HeightOffset;
+			HeightOffset == xref.HeightOffset &&
+			Sequence == xref.Sequence;
 	}
 
 	sealed record AirportSnapshot(

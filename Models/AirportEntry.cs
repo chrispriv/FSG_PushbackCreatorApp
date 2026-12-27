@@ -253,6 +253,19 @@ public sealed class AirportEntry : ObservableEntity
 
 	public ObservableCollection<XrefObject> XrefObjects { get; } = [];
 
+	/// <summary>Next catalog-object sequence. Gaps from deleted objects stay unused.</summary>
+	public int NextXrefSequence()
+	{
+		var max = -1;
+		foreach (var xref in XrefObjects)
+		{
+			if (xref.Sequence > max)
+				max = xref.Sequence;
+		}
+
+		return max + 1;
+	}
+
 	public string KindLabel => Kind switch
 	{
 		AirportKind.Heliport => "Heliport",

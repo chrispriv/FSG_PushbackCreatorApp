@@ -91,6 +91,13 @@ public static class TmeArchiveReader
 		if (!string.IsNullOrWhiteSpace(package))
 			project.PackageFolderName = package;
 
+		foreach (var (folder, files) in poiFolders)
+		{
+			var owner = FindAirportOwner(project, folder, files.Stem);
+			if (owner is not null && files.Tsl is not null && TslParser.TryHeight(files.Tsl, out var height))
+				owner.AirportHeight = height;
+		}
+
 		foreach (var airport in project.Airports)
 		{
 			if (airportTocByStem.TryGetValue(airport.FolderName, out var airportToc))

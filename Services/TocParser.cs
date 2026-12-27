@@ -7,7 +7,7 @@ namespace FSG_PushbackCreator.Services;
 public static class TocParser
 {
 	static readonly Regex XrefBlock = new(
-		@"<\[xref\]\[element\]\[\d+\](?<body>.*?)(?:\n|\r)\s*>",
+		@"<\[xref\]\[element\]\[(?<element>\d+)\](?<body>.*?)(?:\n|\r)\s*>",
 		RegexOptions.Singleline | RegexOptions.CultureInvariant);
 	static readonly Regex NameField = new(@"\[name\]\[([^\]]+)\]", RegexOptions.CultureInvariant);
 	static readonly Regex Position3 = new(
@@ -55,8 +55,15 @@ public static class TocParser
 				airport.HelipadHeightOffset = height - AirportEntry.DummyHelipadHeightAgl;
 			}
 			else
-				AddCatalogXref(airport, xrefName, body, lon, lat, height);
+			{
+				var sequence = -1;
+				if (int.TryParse(xref.Groups["element"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var element))
+					sequence = element;
+				AddCatalogXref(airport, xrefName, body, lon, lat, height, sequence);
+			}
 		}
+
+		AssignMissingSequences(airport);
 	}
 
 	static void AddCatalogXref(
@@ -65,7 +72,8 @@ public static class TocParser
 		string body,
 		double longitude,
 		double latitude,
-		double height)
+		double height,
+		int sequence)
 	{
 		if (airport.XrefObjects.Any(o =>
 			    o.Name.Equals(xrefName, StringComparison.OrdinalIgnoreCase) &&
@@ -81,13 +89,25 @@ public static class TocParser
 			Name = xrefName,
 			Longitude = longitude,
 			Latitude = latitude,
-			HeightOffset = height
+			HeightOffset = height,
+			Sequence = sequence
 		};
 		if (TryNumber(DirectionField.Match(body).Groups[1].Value, out var direction))
 			placed.Heading = TocWriter.XrefDirectionToHeading(direction);
 		if (TryNumber(ScaleField.Match(body).Groups[1].Value, out var scale) && scale > 0)
 			placed.Scale = scale;
 		airport.XrefObjects.Add(placed);
+	}
+
+	static void AssignMissingSequences(AirportEntry airport)
+	{
+		var next = airport.NextXrefSequence();
+		foreach (var xref in airport.XrefObjects)
+		{
+			if (xref.Sequence >= 0)
+				continue;
+			xref.Sequence = next++;
+		}
 	}
 
 	static bool IsTowerDummyXref(string name) =>

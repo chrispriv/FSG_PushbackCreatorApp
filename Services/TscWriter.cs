@@ -25,8 +25,6 @@ public static class TscWriter
 		Line(sb, $"        <[string8u][icao][{icaoField}]>");
 		Line(sb, "        <[string8u][coordinate_system][flat]>");
 		Line(sb, $"        <[vector2_float64][position][{FormatLonLat(lon, lat)}]>");
-		if (airport.AirportHeight is { } airportHeight)
-			Line(sb, $"        <[float64][height][{FormatNumber(airportHeight)}]>");
 		if (airport.HasTowerPosition)
 			Line(sb, $"        <[vector2_float64][tower_position][{FormatLonLat(airport.TowerLongitude!.Value, airport.TowerLatitude!.Value)}]>");
 		Line(sb, "        <[bool][autoheight][true]>");
@@ -109,10 +107,8 @@ public static class TscWriter
 		var relativeText = Write(relative);
 		var absoluteText = Write(absolute);
 		if (relativeText.Contains("[height]", StringComparison.Ordinal) ||
-		    !absoluteText.Contains("<[float64][height][100]>", StringComparison.Ordinal) ||
-		    absoluteText.IndexOf("[height]", StringComparison.Ordinal) <
-		    absoluteText.IndexOf("[position]", StringComparison.Ordinal))
-			throw new InvalidOperationException("TSC [height] must follow position and only in absolute mode.");
+		    absoluteText.Contains("[height]", StringComparison.Ordinal))
+			throw new InvalidOperationException("TSC must not store the object height reference.");
 	}
 #endif
 }
