@@ -1383,7 +1383,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		}
 
 		ApplyLooseFields();
-		XrefPickRequest.Begin(null, _airport.AirportHeight);
+		XrefPickRequest.Begin(null, _airport.AirportHeight, latitude: _airport.HelipadLatitude, longitude: _airport.HelipadLongitude);
 		await Shell.Current.GoToAsync("xref");
 	}
 
@@ -1451,10 +1451,34 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 		    previous.Latitude is not { } previousLat || previous.Longitude is not { } previousLon)
 			return false;
 
-		latitude = lastLat + (lastLat - previousLat);
-		longitude = lastLon + (lastLon - previousLon);
+		var metres = DistanceMetres(previousLat, previousLon, lastLat, lastLon);
 		heading = WadCoordinateConverter.NormalizeHeading(last.Heading + (last.Heading - previous.Heading));
+		OffsetAlongHeading(lastLat, lastLon, last.Heading, metres, out latitude, out longitude);
 		return true;
+	}
+
+	static double DistanceMetres(double lat1, double lon1, double lat2, double lon2)
+	{
+		var north = (lat2 - lat1) * 111320.0;
+		var cosLat = Math.Cos(lat1 * Math.PI / 180.0);
+		var east = (lon2 - lon1) * 111320.0 * (Math.Abs(cosLat) < 0.01 ? 0.01 : cosLat);
+		return Math.Sqrt(north * north + east * east);
+	}
+
+	static void OffsetAlongHeading(
+		double latitude,
+		double longitude,
+		double headingDegrees,
+		double metres,
+		out double nextLatitude,
+		out double nextLongitude)
+	{
+		var heading = headingDegrees * Math.PI / 180.0;
+		var north = metres * Math.Cos(heading);
+		var east = metres * Math.Sin(heading);
+		nextLatitude = latitude + north / 111320.0;
+		var cosLat = Math.Cos(latitude * Math.PI / 180.0);
+		nextLongitude = longitude + east / (111320.0 * (Math.Abs(cosLat) < 0.01 ? 0.01 : cosLat));
 	}
 
 	static bool SameObjectType(XrefObject left, XrefObject right) =>
@@ -1467,7 +1491,7 @@ public partial class AirportEditPage : ContentPage, IShellBackHandler
 			return;
 		ApplyLooseFields();
 		var library = _airport.XrefObjects.FirstOrDefault(s => s.Id == id)?.Library;
-		XrefPickRequest.Begin(id, _airport.AirportHeight, library);
+		XrefPickRequest.Begin(id, _airport.AirportHeight, library, _airport.HelipadLatitude, _airport.HelipadLongitude);
 		await Shell.Current.GoToAsync("xref");
 	}
 

@@ -12,8 +12,15 @@ public static class XrefPickRequest
 	public static double? AirportHeight { get; private set; }
 	public static bool HeightPending { get; private set; }
 	public static string InitialLibrary { get; private set; } = string.Empty;
+	public static double? Latitude { get; private set; }
+	public static double? Longitude { get; private set; }
 
-	public static void Begin(Guid? replaceId, double? airportHeight, string? library = null)
+	public static void Begin(
+		Guid? replaceId,
+		double? airportHeight,
+		string? library = null,
+		double? latitude = null,
+		double? longitude = null)
 	{
 		ReplaceId = replaceId;
 		Pending = false;
@@ -22,6 +29,8 @@ public static class XrefPickRequest
 		AirportHeight = airportHeight;
 		HeightPending = false;
 		InitialLibrary = library ?? string.Empty;
+		Latitude = latitude;
+		Longitude = longitude;
 	}
 
 	public static bool TryParseHeight(string? text, out double? height, out string? error)

@@ -179,6 +179,30 @@ public partial class XrefPickerPage : ContentPage
 		UseButton.Text = $"Use {row.Name}";
 	}
 
+	async void OnGetHeight(object? sender, EventArgs e)
+	{
+		if (XrefPickRequest.Latitude is not { } latitude || XrefPickRequest.Longitude is not { } longitude)
+		{
+			await DisplayAlert("Get height", "Place the helipad or POI center first.", "OK");
+			return;
+		}
+
+		GetHeightButton.IsEnabled = false;
+		try
+		{
+			var metres = await OpenTopoElevationClient.GetMetresAsync(latitude, longitude);
+			HeightEntry.Text = metres.ToString("0.###", CultureInfo.InvariantCulture);
+		}
+		catch (Exception ex)
+		{
+			await DisplayAlert("Get height", ex.Message, "OK");
+		}
+		finally
+		{
+			GetHeightButton.IsEnabled = true;
+		}
+	}
+
 	async void OnUse(object? sender, EventArgs e) => await LeaveAsync(useSelection: true);
 
 	async void OnCancel(object? sender, EventArgs e) => await LeaveAsync(useSelection: false);

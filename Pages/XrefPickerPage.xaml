@@ -34,9 +34,15 @@
                 <Label Text="Airport height (as reference for objects)"
                        Style="{StaticResource FieldCaption}"
                        LineBreakMode="WordWrap" />
-                <Entry x:Name="HeightEntry"
-                       Placeholder="Empty or 0 = autoheight"
-                       Keyboard="Numeric" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <Entry x:Name="HeightEntry"
+                           Placeholder="Empty or 0 = autoheight"
+                           Keyboard="Numeric" />
+                    <Button x:Name="GetHeightButton"
+                            Grid.Column="1"
+                            Text="Get height"
+                            Clicked="OnGetHeight" />
+                </Grid>
             </VerticalStackLayout>
         </Grid>
 
