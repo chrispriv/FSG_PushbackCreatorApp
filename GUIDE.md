@@ -12,7 +12,7 @@ On the home screen:
 | **Open TME (FSG)** | Load an existing FSG `.tme` (including packages this app did not create). |
 | **Open ZIP (FS4)** | Load an FS4 scenery zip (`package\airports\…`). |
 
-On Android, **Open** uses the system file picker. On **Windows** and **Mac**, **Export** asks for a **folder** (Downloads, Documents, …) and writes `{package}.tme` / `.zip` / `.kml` into it (replace if that name already exists). On **iOS**, **Export** opens the Files save sheet: choose the folder, then confirm, and the app places a copy of the file there.
+On Android, **Open** uses the system file picker. On **iOS**, **Open** and **Add** import a copy of the selected TME or ZIP, including a file that still has to download from iCloud. On **Windows** and **Mac**, **Export** asks for a **folder** (Downloads, Documents, …) and writes `{package}.tme` / `.zip` / `.kml` into it (replace if that name already exists). On **iOS**, **Export** opens the Files save sheet: choose the folder, then confirm, and the app places a copy of the file there.
 
 ## 2. Project (airport list)
 

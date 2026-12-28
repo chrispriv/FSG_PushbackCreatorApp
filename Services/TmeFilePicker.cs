@@ -25,6 +25,9 @@ public static class TmeFilePicker
 		await source.CopyToAsync(copy);
 		copy.Position = 0;
 		return copy;
+#elif IOS
+		_ = extension;
+		return await global::FSG_PushbackCreator.AppleFileOpen.PickCopyAsync();
 #else
 		var types = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
 		{

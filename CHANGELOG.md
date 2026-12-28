@@ -20,6 +20,7 @@ Android versionCode **300**.
 
 - **iOS export:** saving a TME, ZIP, or KML no longer depends on the folder picker, whose **Open** button can do nothing on a physical iPad. Export now uses the Files save sheet and writes a copy of the file into the chosen folder.
 - Tower dummy `container` scale is **0.001** (was 0.0001), so the height marker stays visible on FSG at lower device settings.
+- **iOS open:** Open TME, Open ZIP, Add TME, and Add ZIP import a copy of the selected file. An iCloud file that is not yet on the device is downloaded first, then loaded.
 
 ## [2.0.2] — 2026-11-30
 
